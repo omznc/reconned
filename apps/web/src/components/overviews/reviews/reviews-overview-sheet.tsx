@@ -2,13 +2,13 @@
 
 import LeaveReview from "@public/errors/leave-review.png";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { Filter, Star } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { parseAsInteger, useQueryState } from "nuqs";
 import { useState } from "react";
 import { Image } from "@/components/image";
 import { Pagination } from "@/components/pagination";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,6 +62,7 @@ export function ReviewsOverviewSheet({
 	title,
 }: ReviewsOverviewSheetProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 	const [isOpen, setIsOpen] = useState(false);
 	const perPage = 10;
 
@@ -238,7 +239,11 @@ export function ReviewsOverviewSheet({
 													</span>
 												)}
 												<span className="text-xs text-muted-foreground">
-													{format(new Date(review.createdAt), "dd.MM.yyyy")}
+													{formatDate(review.createdAt, locale, {
+														day: "2-digit",
+														month: "2-digit",
+														year: "numeric",
+													})}
 												</span>
 											</div>
 										</div>

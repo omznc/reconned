@@ -2,15 +2,15 @@
 
 import LeaveReview from "@public/errors/leave-review.png";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { Pencil, Star, Trash2 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Image } from "@/components/image";
 import { ReviewEditHistory } from "@/components/overviews/reviews/review-edit-history";
 import { ReviewModal } from "@/components/overviews/reviews/review-modal";
 import { ReviewsOverviewSheet } from "@/components/overviews/reviews/reviews-overview-sheet";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { useConfirm } from "@/components/ui/alert-dialog-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -64,6 +64,7 @@ export function ReviewsOverviewClient({
 	isMember,
 }: ReviewsOverviewClientProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 	const { user } = useIsAuthenticated();
 	const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
 	const [editingReview, setEditingReview] = useState<DisplayReview | null>(null);
@@ -100,7 +101,7 @@ export function ReviewsOverviewClient({
 		},
 		onSuccess: () => {
 			toast.success(t("Review deleted successfully"));
-			queryClient.invalidateQueries({ queryKey: [["reviews", type, typeId]] });
+			queryClient.invalidateQueries({ queryKey: ["reviews", type, typeId] });
 			router.refresh();
 		},
 		onError: () => {
@@ -257,7 +258,9 @@ export function ReviewsOverviewClient({
 																	</h4>
 																)}
 																<span className="text-xs text-muted-foreground">
-																	{format(review.createdAt, "MMM dd, yyyy")}
+																	{formatDate(review.createdAt, locale, {
+																		dateStyle: "medium",
+																	})}
 																</span>
 																{isEdited && (
 																	<span className="text-xs text-muted-foreground italic">

@@ -33,6 +33,7 @@ import {
 import { useOpenExternal, useShare } from "@/components/profile/use-profile-actions";
 import { EntityRow } from "@/components/redesign/entity-row";
 import { EventRow } from "@/components/redesign/event-row";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { type IdentityAction, IdentityPanel } from "@/components/redesign/identity-panel";
 import { type ProfileTab, ProfileTabs } from "@/components/redesign/profile-tabs";
 import { SectionCard } from "@/components/redesign/section-card";
@@ -295,7 +296,6 @@ function PostTiles({ club, extras }: Pick<ClubProfileProps, "club" | "extras">) 
 	if (posts.length === 0) {
 		return null;
 	}
-	const date = new Intl.DateTimeFormat(toIntlLocale(locale), { day: "numeric", month: "short" });
 	return (
 		<SectionCard
 			title={t("Latest posts")}
@@ -313,7 +313,9 @@ function PostTiles({ club, extras }: Pick<ClubProfileProps, "club" | "extras">) 
 							) : null}
 						</div>
 						<span className="line-clamp-2 text-[13px] font-semibold">{post.title}</span>
-						<span className="text-xs text-muted-foreground">{date.format(new Date(post.createdAt))}</span>
+						<span className="text-xs text-muted-foreground">
+							{formatDate(post.createdAt, locale, { day: "numeric", month: "short" })}
+						</span>
 					</Link>
 				);
 			})}

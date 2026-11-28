@@ -1,4 +1,4 @@
-import { toIntlLocale } from "@/lib/intl-locale";
+import { formatDate } from "@/components/redesign/format-event-date";
 
 ("use client");
 
@@ -98,11 +98,7 @@ export function AuditLogsTable({ logs, totalLogs, pageSize }: AuditLogsTableProp
 						cellConfig: {
 							variant: "custom",
 							component: (value) =>
-								new Date(value).toLocaleDateString(toIntlLocale(locale), {
-									year: "numeric",
-									month: "long",
-									day: "2-digit",
-								}),
+								formatDate(value, locale, { year: "numeric", month: "long", day: "2-digit" }),
 						},
 					},
 					{
@@ -189,12 +185,8 @@ function LogDetailCredenza({ actionTypeMap, log, onClose }: LogDetailCredenzaPro
 				<CredenzaHeader>
 					<CredenzaTitle className="truncate mr-8">{t("Log details")}</CredenzaTitle>
 					<CredenzaDescription>
-						{new Date(log.createdAt).toLocaleDateString(toIntlLocale(locale), {
-							year: "numeric",
-							month: "long",
-							day: "2-digit",
-						})}{" "}
-						• {log.user?.name || "-"}
+						{formatDate(log.createdAt, locale, { year: "numeric", month: "long", day: "2-digit" })} •{" "}
+						{log.user?.name || "-"}
 					</CredenzaDescription>
 				</CredenzaHeader>
 

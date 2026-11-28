@@ -77,7 +77,7 @@ export function useSearchTab(params: SearchParams) {
 /** The ids of the countries in the Refine chips. */
 export function useCountryIds() {
 	return useQuery({
-		queryKey: ["countries"],
+		queryKey: ["countries", "iso-ids"],
 		staleTime: Number.POSITIVE_INFINITY,
 		queryFn: async () => {
 			const { data } = await apiClient.GET("/api/countries");

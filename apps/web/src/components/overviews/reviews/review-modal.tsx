@@ -99,7 +99,7 @@ export function ReviewModal({ open, onOpenChange, type, entityId, entityName, ex
 			toast.success(isEditing ? t("Review updated successfully") : t("Review submitted successfully"));
 			form.reset();
 			onOpenChange(false);
-			queryClient.invalidateQueries({ queryKey: [["reviews", type.toLowerCase(), entityId]] });
+			queryClient.invalidateQueries({ queryKey: ["reviews", type.toLowerCase(), entityId] });
 			router.refresh();
 		},
 		onError: (error) => {

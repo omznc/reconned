@@ -19,10 +19,10 @@ import { useRouter } from "@/i18n/navigation";
 import apiClient from "@/lib/api/api.client";
 import type { ClubRule } from "@/lib/api/api-type-helpers";
 import "@/components/editor/editor.css";
-import { format } from "date-fns";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useQueryState } from "nuqs";
 import sanitizeHtml from "sanitize-html";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -48,6 +48,7 @@ export function RulesForm({ rules, clubId, editingRule }: RulesFormProps) {
 	const [selectedRule, setSelectedRule] = useState<ClubRule | null>(null);
 	const [editorContent, setEditorContent] = useState<string>(editingRule?.content || "");
 	const t = useExtracted();
+	const locale = useLocale();
 	const router = useRouter();
 
 	const ruleSchema = z.object({
@@ -207,12 +208,26 @@ export function RulesForm({ rules, clubId, editingRule }: RulesFormProps) {
 									<div className="flex items-center gap-4 text-sm text-muted-foreground">
 										<div className="flex items-center gap-1">
 											<Calendar className="h-3 w-3" />
-											<span>Kreirano {format(new Date(rule.createdAt), "dd.MM.yyyy")}</span>
+											<span>
+												Kreirano{" "}
+												{formatDate(rule.createdAt, locale, {
+													day: "2-digit",
+													month: "2-digit",
+													year: "numeric",
+												})}
+											</span>
 										</div>
 										{rule.createdAt !== rule.updatedAt && (
 											<div className="flex items-center gap-1">
 												<span>•</span>
-												<span>Izmjenjeno {format(new Date(rule.updatedAt), "dd.MM.yyyy")}</span>
+												<span>
+													Izmjenjeno{" "}
+													{formatDate(rule.updatedAt, locale, {
+														day: "2-digit",
+														month: "2-digit",
+														year: "numeric",
+													})}
+												</span>
 											</div>
 										)}
 									</div>

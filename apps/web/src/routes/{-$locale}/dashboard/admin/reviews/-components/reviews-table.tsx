@@ -1,14 +1,14 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { useMutation } from "@tanstack/react-query";
 import { Star, Trash2 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useQueryState } from "nuqs";
 import { useState } from "react";
 import { toast } from "sonner";
 import { GenericDataTable } from "@/components/generic-data-table";
 import { ReviewEditHistory } from "@/components/overviews/reviews/review-edit-history";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { useConfirm } from "@/components/ui/alert-dialog-provider";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -38,7 +38,7 @@ interface ReviewsTableProps {
 
 export function ReviewsTable(props: ReviewsTableProps) {
 	const t = useExtracted();
-	const queryClient = useQueryClient();
+	const locale = useLocale();
 	const confirm = useConfirm();
 	const router = useRouter();
 	const [historyReviewId, setHistoryReviewId] = useState<string | null>(null);
@@ -60,7 +60,6 @@ export function ReviewsTable(props: ReviewsTableProps) {
 		},
 		onSuccess: () => {
 			toast.success(t("Review deleted successfully"));
-			queryClient.invalidateQueries({ queryKey: [["admin", "reviews"]] });
 			router.refresh();
 		},
 		onError: () => {
@@ -199,7 +198,7 @@ export function ReviewsTable(props: ReviewsTableProps) {
 							variant: "custom",
 							component: (_value: unknown, review: AdminReview) => (
 								<span className="text-sm text-muted-foreground">
-									{format(new Date(review.createdAt), "MMM dd, yyyy")}
+									{formatDate(review.createdAt, locale, { dateStyle: "medium" })}
 								</span>
 							),
 						},

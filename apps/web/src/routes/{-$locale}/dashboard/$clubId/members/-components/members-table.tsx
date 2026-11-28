@@ -1,12 +1,12 @@
 "use client";
 
-import { format } from "date-fns";
 import { Archive, ArchiveRestore, Calendar, LogOut, UserCircle, UserMinus } from "lucide-react";
 import { useExtracted, useLocale } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { GenericDataTable } from "@/components/generic-data-table";
 import { LeaveClubButton } from "@/components/leave-club-button";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { useConfirm } from "@/components/ui/alert-dialog-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,6 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Link, useRouter } from "@/i18n/navigation";
 import apiClient from "@/lib/api/api.client";
 import type { ApiResponse } from "@/lib/api/api-type-helpers";
-import { getDateFnsLocale } from "@/lib/date-locale";
 import { MemberArchiveForm } from "@/routes/{-$locale}/dashboard/$clubId/members/-components/member-archive.form";
 import { MembershipExtensionForm } from "@/routes/{-$locale}/dashboard/$clubId/members/-components/membership-extension.form";
 
@@ -33,10 +32,6 @@ export function MembersTable(props: MembersTableProps) {
 	const t = useExtracted();
 	const locale = useLocale();
 	const router = useRouter();
-	// date-fns rather than toLocaleDateString: it ships its own locale data, so the output
-	// doesn't depend on how much ICU the runtime happens to carry.
-	const dateFnsLocale = getDateFnsLocale(locale);
-	const formatDate = (value: string) => format(new Date(value), "PPP", { locale: dateFnsLocale });
 
 	const [membershipToExtend, setMembershipToExtend] = useState<ClubMember | null>(null);
 	const [membershipToArchive, setMembershipToArchive] = useState<{
@@ -236,7 +231,7 @@ export function MembersTable(props: MembersTableProps) {
 						cellConfig: {
 							variant: "custom",
 							component: (_, row) => (
-								<span>{row.startDate ? formatDate(row.startDate) : t("Not set")}</span>
+								<span>{row.startDate ? formatDate(row.startDate, locale) : t("Not set")}</span>
 							),
 						},
 					},
@@ -247,7 +242,7 @@ export function MembersTable(props: MembersTableProps) {
 						cellConfig: {
 							variant: "custom",
 							component: (_, row) => (
-								<span>{row.endDate ? formatDate(row.endDate) : t("Unlimited")}</span>
+								<span>{row.endDate ? formatDate(row.endDate, locale) : t("Unlimited")}</span>
 							),
 						},
 					},

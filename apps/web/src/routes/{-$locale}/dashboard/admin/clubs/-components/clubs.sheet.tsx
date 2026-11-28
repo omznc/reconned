@@ -1,7 +1,7 @@
 "use client";
 
-import { format } from "date-fns";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
+import { formatDate } from "@/components/redesign/format-event-date";
 import {
 	Credenza,
 	CredenzaBody,
@@ -22,6 +22,7 @@ interface ClubsSheetProps {
 
 export function ClubsSheet({ selectedClub, onClose }: ClubsSheetProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 
 	return (
 		<Credenza open={Boolean(selectedClub)} onOpenChange={() => onClose?.()}>
@@ -37,13 +38,13 @@ export function ClubsSheet({ selectedClub, onClose }: ClubsSheetProps) {
 							<div className="space-y-2 text-sm">
 								<div>
 									<span className="text-muted-foreground">{t("Founded:")}</span>{" "}
-									{format(new Date(selectedClub.createdAt), "d. MMMM yyyy.")}
+									{formatDate(selectedClub.createdAt, locale)}
 								</div>
 								{selectedClub.banned && (
 									<span className="text-red-600">
 										{t("Banned until")}{" "}
 										{selectedClub.banExpires
-											? format(new Date(selectedClub.banExpires), "d. MMMM yyyy.")
+											? formatDate(selectedClub.banExpires, locale)
 											: t("N/A")}
 									</span>
 								)}

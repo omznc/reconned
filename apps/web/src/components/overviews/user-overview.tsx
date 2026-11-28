@@ -1,10 +1,10 @@
-import { format } from "date-fns";
 import { Globe, MapPin } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { ClubAvatar } from "@/components/identity/club-avatar";
 import { ProfileBanner } from "@/components/identity/profile-banner";
 import { ExpandableDescription } from "@/components/overviews/expandable-description";
 import { ReviewsOverview } from "@/components/overviews/reviews/reviews-overview";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +22,7 @@ interface UserOverviewProps {
 
 export function UserOverview({ user, reviews }: UserOverviewProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 
 	const formatWebsiteDisplay = (url: string) => {
 		try {
@@ -173,7 +174,11 @@ export function UserOverview({ user, reviews }: UserOverviewProps) {
 											<span className="text-muted-foreground ml-2">
 												(
 												{reg.event.dateStart
-													? format(new Date(reg.event.dateStart), "dd.MM.yyyy")
+													? formatDate(reg.event.dateStart, locale, {
+															day: "2-digit",
+															month: "2-digit",
+															year: "numeric",
+														})
 													: "TBD"}
 												)
 											</span>
@@ -212,7 +217,11 @@ export function UserOverview({ user, reviews }: UserOverviewProps) {
 											<span className="text-muted-foreground ml-2">
 												(
 												{reg.event.dateStart
-													? format(new Date(reg.event.dateStart), "dd.MM.yyyy")
+													? formatDate(reg.event.dateStart, locale, {
+															day: "2-digit",
+															month: "2-digit",
+															year: "numeric",
+														})
 													: "TBD"}
 												)
 											</span>

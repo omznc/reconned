@@ -1,4 +1,4 @@
-import { toIntlLocale } from "@/lib/intl-locale";
+import { formatDate } from "@/components/redesign/format-event-date";
 
 ("use client");
 
@@ -70,7 +70,7 @@ export function ClubInstagram({ data, limit = 7 }: ClubInstagramProps) {
 						suppressHydrationWarning
 						className="absolute top-2 left-2 bg-black/40 text-white text-xs px-1.5 py-0.5"
 					>
-						{new Date(photo.timestamp).toLocaleDateString(toIntlLocale(locale))}
+						{formatDate(photo.timestamp, locale, { dateStyle: "short" })}
 					</div>
 				)}
 
