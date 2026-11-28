@@ -147,8 +147,10 @@ export function assertOwnedCdnUrls(
 	prefix: string,
 	stored: readonly (string | null | undefined)[] = [],
 ): void {
+	const withoutQuery = (url: string) => url.split("?")[0];
+	const storedBases = stored.filter((url): url is string => Boolean(url)).map(withoutQuery);
 	for (const url of urls) {
-		if (url && !stored.includes(url) && !ownedKeyFromCdnUrl(url, prefix)) {
+		if (url && !storedBases.includes(withoutQuery(url)) && !ownedKeyFromCdnUrl(url, prefix)) {
 			throw apiError.validation("File URL must point to a file uploaded for this record");
 		}
 	}
