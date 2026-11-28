@@ -137,6 +137,18 @@ describe("clubs core", () => {
 			expect(response.body.id).toBe(club.id);
 		});
 
+		test("does not return Instagram tokens", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			await testDb`UPDATE "Club" SET "instagramAccessToken" = 'secret-access', "instagramRefreshToken" = 'secret-refresh' WHERE id = ${club.id}`;
+
+			const response = await api(owner.cookie).get(`/api/clubs/${club.id}/information`);
+			expect(response.status).toBe(200);
+			expect(response.body).not.toHaveProperty("instagramAccessToken");
+			expect(response.body).not.toHaveProperty("instagramRefreshToken");
+			expect(JSON.stringify(response.body)).not.toContain("secret-");
+		});
+
 		test("returns 404 for a non-existent club", async () => {
 			const owner = await createUser();
 			const response = await api(owner.cookie).get(`/api/clubs/${crypto.randomUUID()}/information`);

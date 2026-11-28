@@ -14,7 +14,6 @@ import { cn } from "@/lib/utils";
 type FacebookPage = {
 	id: string;
 	name: string;
-	access_token: string;
 	instagram_business_account: {
 		id: string;
 		username?: string;
