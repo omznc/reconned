@@ -40,7 +40,7 @@ import { isValidLanguage } from "../lib/i18n";
 import { detach, sendEmail } from "../lib/mail";
 import { logger, posthog } from "../lib/posthog";
 import { baseClubRuleSchema, baseEventSchema, paginationQuerySchema, paginationResponseSchema } from "../lib/schemas";
-import { deleteS3Files, getS3UploadUrl } from "../lib/storage";
+import { deleteS3Files, getS3UploadUrl, ownedKeysFromCdnUrls } from "../lib/storage";
 
 function sanitizeField(
 	value: string | null,
@@ -519,7 +519,7 @@ eventsRouter.get(
 			description: "Get upcoming events with privacy filtering",
 			mcpTool: true,
 			query: z.object({
-				limit: z.coerce.number().optional().default(25),
+				limit: z.coerce.number().int().min(1).max(100).optional().default(25),
 			}),
 			response: {
 				200: z.object({
@@ -1485,12 +1485,7 @@ eventsRouter.delete(
 
 		// Only once the row is actually gone. Deleting the image first meant a failed delete
 		// left the event in place with its image permanently destroyed.
-		if (existingEvent.image) {
-			const imageKey = existingEvent.image.split("/").pop() || "";
-			if (imageKey) {
-				await deleteS3Files([imageKey], context.user.id);
-			}
-		}
+		await deleteS3Files(ownedKeysFromCdnUrls([existingEvent.image], `event/${existingEvent.id}/`), context.user.id);
 
 		await bustClubPublicCaches(existingEvent.clubId);
 
@@ -1614,12 +1609,7 @@ eventsRouter.delete(
 
 		await requireClubManager(existingEvent.clubId, context.user.id);
 
-		if (existingEvent.image) {
-			const imageKey = existingEvent.image.split("/").pop() || "";
-			if (imageKey) {
-				await deleteS3Files([imageKey], context.user.id);
-			}
-		}
+		await deleteS3Files(ownedKeysFromCdnUrls([existingEvent.image], `event/${existingEvent.id}/`), context.user.id);
 
 		await db.update(event).set({ image: null }).where(eq(event.id, eventId));
 
