@@ -7,9 +7,11 @@ import { logClubAudit } from "../../lib/audit-logger";
 import { getActiveMembership, isClubManager, requireClubManager } from "../../lib/club-access";
 import { db } from "../../lib/db";
 import { paginationQuerySchema, paginationResponseSchema } from "../../lib/schemas";
-import { deleteS3Files, getS3UploadUrl } from "../../lib/storage";
+import { assertOwnedCdnUrls, deleteS3Files, getS3UploadUrl, ownedKeysFromCdnUrls } from "../../lib/storage";
 
 const clubsPostsRouter = new Router();
+
+const postImagePrefix = (clubId: string) => `post-images/${clubId}/`;
 
 const basePostSchema = createSelectSchema(post);
 
@@ -203,6 +205,7 @@ clubsPostsRouter.post(
 		}
 
 		await requireClubManager(clubId, context.user.id);
+		assertOwnedCdnUrls(body.images ?? [], postImagePrefix(clubId));
 
 		const postId = crypto.randomUUID();
 
@@ -287,6 +290,7 @@ clubsPostsRouter.put(
 		}
 
 		const existingPost = existingPostData[0];
+		assertOwnedCdnUrls(body.images ?? [], postImagePrefix(clubId), existingPost.images ?? []);
 		let imagesToDelete: string[] = [];
 
 		if (existingPost.images && existingPost.images.length > 0) {
@@ -311,11 +315,7 @@ clubsPostsRouter.put(
 		}
 
 		if (imagesToDelete.length > 0) {
-			const imageKeys = imagesToDelete.map((url) => {
-				const urlObj = new URL(url);
-				return urlObj.pathname.substring(1);
-			});
-			await deleteS3Files(imageKeys, context.user.id);
+			await deleteS3Files(ownedKeysFromCdnUrls(imagesToDelete, postImagePrefix(clubId)), context.user.id);
 		}
 
 		await logClubAudit({
@@ -383,11 +383,7 @@ clubsPostsRouter.delete(
 		}
 
 		if (postData[0].images && postData[0].images.length > 0) {
-			const imageKeys = postData[0].images.map((url) => {
-				const urlObj = new URL(url);
-				return urlObj.pathname.substring(1);
-			});
-			await deleteS3Files(imageKeys, context.user.id);
+			await deleteS3Files(ownedKeysFromCdnUrls(postData[0].images, postImagePrefix(clubId)), context.user.id);
 		}
 
 		await db.delete(post).where(eq(post.id, postId));
@@ -438,7 +434,7 @@ clubsPostsRouter.post(
 		await requireClubManager(clubId, context.user.id);
 
 		const secureFilename = `${Date.now()}_${body.file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-		const key = `post-images/${clubId}/${secureFilename}`;
+		const key = `${postImagePrefix(clubId)}${secureFilename}`;
 
 		try {
 			const result = await getS3UploadUrl(key, body.file.type, body.file.size, context.user.id);
