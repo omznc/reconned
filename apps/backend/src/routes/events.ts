@@ -1011,6 +1011,8 @@ async function lockEventAndCountPlaces(tx: Db, eventRecord: typeof event.$inferS
  * that can reduce the headcount, so "full" is a queue rather than a dead end.
  */
 async function promoteFromWaitlist(tx: Db, eventRecord: typeof event.$inferSelect) {
+	await tx.execute(sql`SELECT 1 FROM "Event" WHERE id = ${eventRecord.id} FOR UPDATE`);
+
 	// No cap means nobody should be waiting at all, so an event that has just had its limit
 	// lifted empties its list in one go.
 	let freePlaces: number | null = null;
