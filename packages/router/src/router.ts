@@ -1094,7 +1094,10 @@ export class Router {
 		}
 
 		try {
-			await this.cacheStore.set(cacheKey, payload, { ttl: route.cache.ttl + swr });
+			// Without serveStale an entry is read as fresh, so it must expire with the ttl.
+			await this.cacheStore.set(cacheKey, payload, {
+				ttl: route.cache.serveStale ? route.cache.ttl + swr : route.cache.ttl,
+			});
 		} catch (error) {
 			console.error(`[router] cache write failed for ${cacheKey}:`, error);
 		}
