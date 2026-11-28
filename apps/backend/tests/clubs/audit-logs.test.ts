@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createUser, type TestUser } from "../helpers/auth";
+import { createUser, type TestUser, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
 
 async function createClub(owner: TestUser) {
@@ -66,6 +66,28 @@ describe("clubs audit-logs", () => {
 		expect(response.body.logs.length).toBeGreaterThan(0);
 		for (const log of response.body.logs) {
 			expect(log.actionType).toContain("CLUB_CREATE");
+		}
+	});
+
+	test("strips email keys from stored action data, as an object or a JSON string", async () => {
+		const owner = await createUser();
+		const club = await createClub(owner);
+		const payload = {
+			userName: "Jane",
+			userEmail: "jane@example.com",
+			nested: { email: "j@example.com" },
+			role: "USER",
+		};
+		await testDb`INSERT INTO "ClubAuditLog" (id, "userId", "clubId", "actionType", "actionData")
+			VALUES (${crypto.randomUUID()}, ${owner.id}, ${club.id}, 'MEMBER_ADD', ${JSON.stringify(payload)}::jsonb)`;
+		await testDb`INSERT INTO "ClubAuditLog" (id, "userId", "clubId", "actionType", "actionData")
+			VALUES (${crypto.randomUUID()}, ${owner.id}, ${club.id}, 'MEMBER_ADD', to_jsonb(${JSON.stringify(payload)}::text))`;
+
+		const response = await api(owner.cookie).get(`/api/clubs/${club.id}/audit-logs?actionType=MEMBER_ADD`);
+		expect(response.status).toBe(200);
+		expect(response.body.logs.length).toBe(2);
+		for (const log of response.body.logs) {
+			expect(log.actionData).toEqual({ userName: "Jane", nested: {}, role: "USER" });
 		}
 	});
 
