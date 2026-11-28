@@ -1013,15 +1013,20 @@ async function lockEventAndCountPlaces(tx: Db, eventRecord: typeof event.$inferS
  * that can reduce the headcount, so "full" is a queue rather than a dead end.
  */
 async function promoteFromWaitlist(tx: Db, eventRecord: typeof event.$inferSelect) {
-	await tx.execute(sql`SELECT 1 FROM "Event" WHERE id = ${eventRecord.id} FOR UPDATE`);
+	const [locked] = await tx
+		.select({ maxAttendees: event.maxAttendees })
+		.from(event)
+		.where(eq(event.id, eventRecord.id))
+		.for("update");
+	const maxAttendees = locked ? locked.maxAttendees : eventRecord.maxAttendees;
 
 	// No cap means nobody should be waiting at all, so an event that has just had its limit
 	// lifted empties its list in one go.
 	let freePlaces: number | null = null;
 
-	if (eventRecord.maxAttendees !== null) {
+	if (maxAttendees !== null) {
 		const taken = await getEventHeadcount(eventRecord.id, undefined, tx);
-		freePlaces = eventRecord.maxAttendees - taken;
+		freePlaces = maxAttendees - taken;
 
 		if (freePlaces <= 0) {
 			return [];
@@ -2403,6 +2408,8 @@ eventsRouter.delete(
 		const registrationId = existingRegistrationData[0].id;
 
 		const promoted = await db.transaction(async (tx) => {
+			await tx.execute(sql`SELECT 1 FROM "Event" WHERE id = ${eventRecord.id} FOR UPDATE`);
+
 			// The whole booking goes: the leader, their team invites and their guests.
 			await tx.delete(eventAttendee).where(eq(eventAttendee.bookingId, registrationId));
 			await tx.delete(eventRegistration).where(eq(eventRegistration.id, registrationId));
