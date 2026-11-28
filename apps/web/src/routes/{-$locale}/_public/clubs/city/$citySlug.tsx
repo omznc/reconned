@@ -1,14 +1,13 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { format } from "date-fns";
 import { CalendarDays, MapPin } from "lucide-react";
 import { useExtracted } from "next-intl";
 import * as z from "zod";
 import { ListingCard } from "@/components/listing-card";
 import { LoadingPage } from "@/components/loading-page";
 import { NotFoundPage } from "@/components/not-found-page";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Link } from "@/i18n/navigation";
-import { getDateFnsLocale } from "@/lib/date-locale";
 import { buildNotFoundHead } from "@/lib/not-found";
 import { buildSeoHead } from "@/lib/seo";
 import { buildCitySeo, getCity } from "@/lib/server/city-page";
@@ -103,9 +102,7 @@ function CityPage() {
 										<span className="font-medium">{event.name}</span>
 										<span className="text-muted-foreground text-sm flex items-center gap-1">
 											<CalendarDays className="size-4 shrink-0" />
-											{format(new Date(event.dateStart), "d. MMMM yyyy.", {
-												locale: getDateFnsLocale(locale),
-											})}
+											{formatDate(event.dateStart, locale)}
 										</span>
 										<span className="text-muted-foreground text-sm">{event.clubName}</span>
 									</Link>

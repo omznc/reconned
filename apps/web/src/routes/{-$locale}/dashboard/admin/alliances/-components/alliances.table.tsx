@@ -1,10 +1,11 @@
 "use client";
 
 import { Edit, Handshake, Plus, Trash } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useQueryState } from "nuqs";
 import { toast } from "sonner";
 import { GenericDataTable } from "@/components/generic-data-table";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { useConfirm } from "@/components/ui/alert-dialog-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ interface AlliancesTableProps {
 
 export function AlliancesTable(props: AlliancesTableProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 	const [, setAllianceId] = useQueryState("allianceId", { shallow: false });
 	const [, setViewId] = useQueryState("viewId", { shallow: false });
 	const confirm = useConfirm();
@@ -134,7 +136,7 @@ export function AlliancesTable(props: AlliancesTableProps) {
 							variant: "custom",
 							component: (_, alliance) => (
 								<span className="text-sm text-muted-foreground">
-									{new Date(alliance.createdAt).toLocaleDateString()}
+									{formatDate(alliance.createdAt, locale, { dateStyle: "short" })}
 								</span>
 							),
 						},

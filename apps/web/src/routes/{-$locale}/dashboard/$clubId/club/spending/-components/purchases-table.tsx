@@ -1,13 +1,12 @@
-import { toIntlLocale } from "@/lib/intl-locale";
-
 ("use client");
 
 import { Edit, MoreHorizontal, Trash2 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { GenericDataTable } from "@/components/generic-data-table";
 import { Image } from "@/components/image";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { useConfirm } from "@/components/ui/alert-dialog-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +31,7 @@ export function PurchasesTable(props: PurchasesTableProps) {
 	const router = useRouter();
 	const confirm = useConfirm();
 	const t = useExtracted();
+	const locale = useLocale();
 	const [selectedFile, setSelectedFile] = useState<{
 		url: string;
 		name: string;
@@ -109,11 +109,7 @@ export function PurchasesTable(props: PurchasesTableProps) {
 						sortable: true,
 						cellConfig: {
 							component: (value: Date) =>
-								new Intl.DateTimeFormat(toIntlLocale("bs"), {
-									day: "2-digit",
-									month: "2-digit",
-									year: "numeric",
-								}).format(new Date(value)),
+								formatDate(value, locale, { day: "2-digit", month: "2-digit", year: "numeric" }),
 						},
 					},
 					{

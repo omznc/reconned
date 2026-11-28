@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { CalendarClock } from "lucide-react";
 import { useExtracted, useLocale } from "next-intl";
 import type { ReactNode } from "react";
@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -219,11 +220,7 @@ export function MembershipExtensionForm({
 							<div className="grid gap-2">
 								<div className="font-medium">{t("Start date")}</div>
 								<div className="text-sm flex items-center gap-2">
-									<span>
-										{format(membership.startDate, "PPP", {
-											locale: dateFnsLocale,
-										})}
-									</span>
+									<span>{formatDate(membership.startDate, locale)}</span>
 									<span className="text-xs text-muted-foreground">
 										(
 										{formatDistanceToNow(membership.startDate, {
@@ -240,11 +237,7 @@ export function MembershipExtensionForm({
 							<div className="grid gap-2">
 								<div className="font-medium">{t("End date")}</div>
 								<div className="text-sm flex items-center gap-2">
-									<span>
-										{format(membership.endDate, "PPP", {
-											locale: dateFnsLocale,
-										})}
-									</span>
+									<span>{formatDate(membership.endDate, locale)}</span>
 									<span className="text-xs text-muted-foreground">
 										(
 										{formatDistanceToNow(membership.endDate, {

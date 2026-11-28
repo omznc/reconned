@@ -1,14 +1,14 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { Minus, Plus, Search, X } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useQueryState } from "nuqs";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useDebouncedCallback } from "use-debounce";
 import { ClubAvatar } from "@/components/identity/club-avatar";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +32,7 @@ interface AllianceSheetProps {
 
 export function AllianceSheet({ selectedAlliance }: AllianceSheetProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const [viewId, setViewId] = useQueryState("viewId", {
@@ -241,13 +242,13 @@ export function AllianceSheet({ selectedAlliance }: AllianceSheetProps) {
 								<div>
 									<h3 className="text-sm font-medium mb-1">{t("Created")}</h3>
 									<p className="text-sm text-muted-foreground">
-										{format(new Date(selectedAlliance.createdAt), "PPP")}
+										{formatDate(selectedAlliance.createdAt, locale)}
 									</p>
 								</div>
 								<div>
 									<h3 className="text-sm font-medium mb-1">{t("Last Updated")}</h3>
 									<p className="text-sm text-muted-foreground">
-										{format(new Date(selectedAlliance.updatedAt), "PPP")}
+										{formatDate(selectedAlliance.updatedAt, locale)}
 									</p>
 								</div>
 							</div>

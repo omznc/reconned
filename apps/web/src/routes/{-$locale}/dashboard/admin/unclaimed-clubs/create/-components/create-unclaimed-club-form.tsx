@@ -26,6 +26,7 @@ import { useFileUpload } from "@/hooks/use-file-upload";
 import { useRouter } from "@/i18n/navigation";
 import apiClient from "@/lib/api/api.client";
 import type { ApiResponse } from "@/lib/api/api-type-helpers";
+import { toIntlLocale } from "@/lib/intl-locale";
 import { cn } from "@/lib/utils";
 import { useHttpsUrlSchema } from "@/lib/validations/schemas";
 
@@ -661,7 +662,9 @@ export function CreateUnclaimedClubForm({ countries }: CreateUnclaimedClubFormPr
 											)}
 										>
 											{field.value ? (
-												new Date(field.value).toLocaleDateString()
+												new Intl.DateTimeFormat(toIntlLocale(locale), {
+													dateStyle: "short",
+												}).format(field.value)
 											) : (
 												<span>{t("Select a date")}</span>
 											)}

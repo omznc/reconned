@@ -1,13 +1,12 @@
 "use client";
 
-import { format } from "date-fns";
 import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { useExtracted, useLocale } from "next-intl";
 import { Image } from "@/components/image";
+import { formatDate, formatTime } from "@/components/redesign/format-event-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
-import { getDateFnsLocale } from "@/lib/date-locale";
 import { cn } from "@/lib/utils";
 
 interface EventCardProps {
@@ -38,9 +37,6 @@ interface EventCardProps {
 export function EventCard({ event }: EventCardProps) {
 	const t = useExtracted();
 	const locale = useLocale();
-	const dateFnsLocale = getDateFnsLocale(locale);
-
-	const dateStart = new Date(event.dateStart);
 
 	const amenities: string[] = [];
 	if (event.hasBreakfast) amenities.push(t("Breakfast"));
@@ -91,11 +87,11 @@ export function EventCard({ event }: EventCardProps) {
 						<div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
 							<div className="flex items-center gap-1">
 								<CalendarDays className="w-3 h-3 shrink-0" />
-								<span>{format(dateStart, "MMM d, yyyy", { locale: dateFnsLocale })}</span>
+								<span>{formatDate(event.dateStart, locale, { dateStyle: "medium" })}</span>
 							</div>
 							<div className="flex items-center gap-1">
 								<Clock className="w-3 h-3 shrink-0" />
-								<span>{format(dateStart, "h:mm a", { locale: dateFnsLocale })}</span>
+								<span>{formatTime(event.dateStart, locale)}</span>
 							</div>
 						</div>
 

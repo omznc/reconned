@@ -1,7 +1,7 @@
 "use client";
 
-import { format } from "date-fns";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Badge } from "@/components/ui/badge";
 import {
 	Credenza,
@@ -23,6 +23,7 @@ type Props = {
 
 export function UserSheet({ user, onClose }: Props) {
 	const t = useExtracted();
+	const locale = useLocale();
 	return (
 		<Credenza open={Boolean(user)} onOpenChange={() => onClose?.()}>
 			<CredenzaContent>
@@ -47,14 +48,12 @@ export function UserSheet({ user, onClose }: Props) {
 									)}
 									<div>
 										<span className="text-muted-foreground">{t("Member since:")}</span>{" "}
-										{format(new Date(user.createdAt), "d. MMMM yyyy.")}
+										{formatDate(user.createdAt, locale)}
 									</div>
 									{user.banned && (
 										<span className="text-red-600">
 											{t("Banned until")}{" "}
-											{user.banExpires
-												? format(new Date(user.banExpires), "d. MMMM yyyy.")
-												: t("N/A")}
+											{user.banExpires ? formatDate(user.banExpires, locale) : t("N/A")}
 										</span>
 									)}
 								</div>

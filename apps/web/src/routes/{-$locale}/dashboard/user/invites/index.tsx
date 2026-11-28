@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { format } from "date-fns";
 import { ArrowUpRight, Calendar, Globe, MapPin, Users } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { ErrorPage } from "@/components/error-page";
 import { NotFoundPage } from "@/components/not-found-page";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/{-$locale}/dashboard/user/invites/")({
 
 function InvitesPage() {
 	const t = useExtracted();
+	const locale = useLocale();
 	const result = Route.useLoaderData();
 
 	if (!result) {
@@ -90,7 +91,12 @@ function InvitesPage() {
 									<div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
 										<div className="flex items-center gap-2">
 											<Calendar className="h-4 w-4 text-muted-foreground" />
-											<span>{format(new Date(invite.eventDateStart), "dd.MM.yyyy. HH:mm")}</span>
+											<span>
+												{formatDate(invite.eventDateStart, locale, {
+													dateStyle: "short",
+													timeStyle: "short",
+												})}
+											</span>
 										</div>
 										{invite.eventLocation && (
 											<div className="flex items-center gap-2">
@@ -180,7 +186,8 @@ function InvitesPage() {
 										<div className="flex items-center gap-2">
 											<Calendar className="h-4 w-4 text-muted-foreground" />
 											<span>
-												{t("Founded")} {format(new Date(invite.club.dateFounded), "yyyy")}
+												{t("Founded")}{" "}
+												{formatDate(invite.club.dateFounded, locale, { year: "numeric" })}
 											</span>
 										</div>
 									)}
