@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createUser, type TestUser } from "../helpers/auth";
+import { createUser, type TestUser, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
 import { testEnv } from "../helpers/env";
 
@@ -168,6 +168,20 @@ describe("PUT /users/:id image URL validation", () => {
 			const response = await api(user.cookie).put(`/api/users/${user.id}`, { image });
 			expect(response.status).toBe(400);
 		}
+	});
+
+	test("accepts a stored external image URL with a version query", async () => {
+		const user = await createUser();
+		const stored = "https://lh3.googleusercontent.com/a/avatar=s96-c";
+		await testDb.unsafe(`UPDATE "User" SET image = '${stored}' WHERE id = '${user.id}'`);
+
+		const same = await api(user.cookie).put(`/api/users/${user.id}`, { image: `${stored}?v=123` });
+		expect(same.status).toBe(200);
+
+		const different = await api(user.cookie).put(`/api/users/${user.id}`, {
+			image: "https://example.com/other.png?v=123",
+		});
+		expect(different.status).toBe(400);
 	});
 });
 
