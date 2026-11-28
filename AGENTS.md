@@ -109,6 +109,7 @@ The web build (`vite build`) does not typecheck — run `bun run typecheck` sepa
 - Global default: 600 req/min per IP, Redis-backed (`redisRateLimitStore` + `rateLimitKey` from `src/lib/cache.ts`), configured on `mainRouter` in `src/index.ts`.
 - Requests with header `x-internal-api-secret: $INTERNAL_API_SECRET` (the web server) map to a bypass key the store short-circuits.
 - Per-route `rateLimit` configs must pass `store: redisRateLimitStore, keyGenerator: rateLimitKey`, otherwise they silently fall back to a per-process Map keyed on `x-forwarded-for`.
+- Sensitive `/api/auth/*` POST paths (sign-in, sign-up, password reset, verification email, two-factor verify) have a fixed-window Redis limit in `authRateLimit` (`src/lib/auth-rate-limit.ts`), called from `handleBetterAuth`. The better-auth limiter stays off: it counts after the response, so parallel requests pass.
 
 ### Drizzle
 
@@ -141,6 +142,7 @@ The web build (`vite build`) does not typecheck — run `bun run typecheck` sepa
 - Config in `tests/helpers/env.ts` / `.env.test`: DB `reconned_test`, redis db /1, port 3102. **Never kill port 3102 during a test run.** Set `TEST_SHARD=N` (N≥1) for a parallel run on port 3102+N / DB `reconned_test_shN` / redis 1+N.
 - The test client (`tests/helpers/client.ts`) sends the internal-secret header on every request to bypass the global rate limiter. Reviews tests use distinct `x-forwarded-for` values per request for the per-route limiter.
 - `tests/helpers/auth.ts`: `createUser()` (captcha always-pass test keys), `makeAdmin(user)` (DB role update + re-sign-in), `testDb` (raw SQL handle).
+- `createUser()` and `signIn()` send a random `cf-connecting-ip` from `freshIp()`, so each test user has its own auth rate limit key.
 - Root `bun test` is blocked by a preload guard (`scripts/test-root-guard.ts`) — run backend tests from `apps/backend`, router tests from `packages/router`.
 - Known unreachable coverage: better-auth internals, Instagram/Facebook Graph API, MCP OAuth flow, S3 network deletes, email sending (`EMAIL_DISABLED=true`).
 
