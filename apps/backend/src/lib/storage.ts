@@ -126,6 +126,34 @@ export function keyFromCdnUrl(url: string | null | undefined): string | null {
 	return withoutQuery.slice(prefix.length) || null;
 }
 
+const safeKeyTail = /^[\w-][\w.-]*$/;
+
+/** Like `keyFromCdnUrl`, but only for a file that sits directly under `prefix` (for example "club/{id}/"). */
+export function ownedKeyFromCdnUrl(url: string | null | undefined, prefix: string): string | null {
+	const key = keyFromCdnUrl(url);
+	if (!key?.startsWith(prefix) || !safeKeyTail.test(key.slice(prefix.length))) {
+		return null;
+	}
+	return key;
+}
+
+export function ownedKeysFromCdnUrls(urls: readonly (string | null | undefined)[], prefix: string): string[] {
+	return urls.map((url) => ownedKeyFromCdnUrl(url, prefix)).filter((key): key is string => key !== null);
+}
+
+/** Rejects a client URL that is not under `prefix`. A URL that the row already stores stays valid. */
+export function assertOwnedCdnUrls(
+	urls: readonly (string | null | undefined)[],
+	prefix: string,
+	stored: readonly (string | null | undefined)[] = [],
+): void {
+	for (const url of urls) {
+		if (url && !stored.includes(url) && !ownedKeyFromCdnUrl(url, prefix)) {
+			throw apiError.validation("File URL must point to a file uploaded for this record");
+		}
+	}
+}
+
 export async function deleteS3Files(keys: string[], userId?: string): Promise<void> {
 	if (keys.length === 0) {
 		return;

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { createUser, type TestUser } from "../helpers/auth";
+import { createUser, type TestUser, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
+import { testEnv } from "../helpers/env";
 
 async function createClub(owner: TestUser, overrides: Record<string, unknown> = {}) {
 	const countries = await api(owner.cookie).get("/api/countries");
@@ -306,6 +307,70 @@ describe("club posts", () => {
 			expect(response.status).toBe(403);
 		});
 	});
+	describe("image URL validation", () => {
+		test("accepts a CDN URL under the club's own prefix", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const image = `${testEnv.CDN_URL}/post-images/${club.id}/1_photo_10b.png`;
+
+			const post = await createPost(owner, club.id, { images: [image] });
+			expect(post.images).toEqual([image]);
+		});
+
+		test("rejects a CDN URL under another club's prefix on create and update", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const otherClub = await createClub(owner);
+			const foreign = `${testEnv.CDN_URL}/post-images/${otherClub.id}/1_photo_10b.png`;
+
+			const created = await api(owner.cookie).post(`/api/clubs/${club.id}/posts`, {
+				title: "Foreign",
+				content: "c",
+				isPublic: true,
+				images: [foreign],
+			});
+			expect(created.status).toBe(400);
+
+			const post = await createPost(owner, club.id);
+			const updated = await api(owner.cookie).put(`/api/clubs/${club.id}/posts/${post.id}`, {
+				title: "Foreign",
+				content: "c",
+				isPublic: true,
+				images: [foreign],
+			});
+			expect(updated.status).toBe(400);
+		});
+
+		test("rejects a URL that is not on the CDN", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+
+			const response = await api(owner.cookie).post(`/api/clubs/${club.id}/posts`, {
+				title: "External",
+				content: "c",
+				isPublic: true,
+				images: ["https://example.com/photo.png"],
+			});
+			expect(response.status).toBe(400);
+		});
+
+		test("keeps a URL that the post already stores", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const post = await createPost(owner, club.id);
+			const legacy = "https://example.com/legacy.png";
+			await testDb`UPDATE "Post" SET images = ARRAY[${legacy}]::text[] WHERE id = ${post.id}`;
+
+			const response = await api(owner.cookie).put(`/api/clubs/${club.id}/posts/${post.id}`, {
+				title: "Legacy",
+				content: "c",
+				isPublic: true,
+				images: [legacy],
+			});
+			expect(response.status).toBe(200);
+		});
+	});
+
 	describe("cache invalidation", () => {
 		test("a new post shows up in the club's post list immediately", async () => {
 			const owner = await createUser();

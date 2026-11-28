@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createUser, type TestUser } from "../helpers/auth";
 import { api } from "../helpers/client";
+import { testEnv } from "../helpers/env";
 
 async function createClub(owner: TestUser) {
 	const countries = await api(owner.cookie).get("/api/countries");
@@ -264,6 +265,46 @@ describe("club purchases", () => {
 
 			const response = await api(owner.cookie).delete(`/api/clubs/${club.id}/purchases/${crypto.randomUUID()}`);
 			expect(response.status).toBe(404);
+		});
+	});
+
+	describe("receipt URL validation", () => {
+		test("accepts a CDN URL under the club's own prefix", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const receipt = `${testEnv.CDN_URL}/receipt/${club.id}/1_r_10b.png`;
+
+			const response = await api(owner.cookie).post(`/api/clubs/${club.id}/purchases`, {
+				title: "Own receipt",
+				amount: 5,
+				receiptUrls: [receipt],
+			});
+			expect(response.status).toBe(200);
+		});
+
+		test("rejects a foreign-club CDN URL and a non-CDN URL on create and update", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const otherClub = await createClub(owner);
+			const purchase = await createPurchase(owner, club.id);
+
+			for (const receipt of [
+				`${testEnv.CDN_URL}/receipt/${otherClub.id}/1_r_10b.png`,
+				`${testEnv.CDN_URL}/club/${club.id}/logo_10b.png`,
+				"https://example.com/r.png",
+			]) {
+				const created = await api(owner.cookie).post(`/api/clubs/${club.id}/purchases`, {
+					title: "Bad receipt",
+					amount: 5,
+					receiptUrls: [receipt],
+				});
+				expect(created.status).toBe(400);
+
+				const updated = await api(owner.cookie).put(`/api/clubs/${club.id}/purchases/${purchase.id}`, {
+					receiptUrls: [receipt],
+				});
+				expect(updated.status).toBe(400);
+			}
 		});
 	});
 
