@@ -5,7 +5,7 @@ import { logger } from "./posthog";
  * The prefix the router builds its cache keys with; `src/index.ts` passes it as `cache.keyPrefix`.
  * Change the version when a cached response shape changes: a deploy must not serve old shapes.
  */
-export const ROUTE_CACHE_PREFIX = "route:v2:";
+export const ROUTE_CACHE_PREFIX = "route:v3:";
 
 /**
  * Drops every cached response under a set of route-cache keys.
