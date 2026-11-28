@@ -29,9 +29,11 @@ export function formatDate(
 	locale: string,
 	options: Intl.DateTimeFormatOptions = { dateStyle: "long" },
 ) {
-	return new Intl.DateTimeFormat(toIntlLocale(locale), { timeZone: DEFAULT_TIME_ZONE, ...options }).format(
-		toDate(value),
-	);
+	const date = toDate(value);
+	if (Number.isNaN(date.getTime())) {
+		return "";
+	}
+	return new Intl.DateTimeFormat(toIntlLocale(locale), { timeZone: DEFAULT_TIME_ZONE, ...options }).format(date);
 }
 
 export function formatTime(value: DateInput, locale: string) {

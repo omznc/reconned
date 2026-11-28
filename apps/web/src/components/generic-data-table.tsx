@@ -22,6 +22,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?)?$/;
+
 // Dot notation path type
 type DotNotation<T extends object> = {
 	[K in keyof T & (string | number)]: T[K] extends object ? `${K}` | `${K}.${DotNotation<T[K]>}` : `${K}`;
@@ -64,9 +66,6 @@ interface GenericTableProps<T> {
 	filters?: Filter[];
 	searchPlaceholder?: string;
 	totalPages: number;
-	tableConfig?: {
-		locale?: "bs" | "en";
-	};
 	mobileActionsExpanded?: boolean; // Show all action buttons on mobile instead of dropdown
 }
 
@@ -95,7 +94,6 @@ export function GenericDataTable<T>({
 	filters,
 	searchPlaceholder = "Search...",
 	totalPages,
-	tableConfig,
 	mobileActionsExpanded = false,
 }: GenericTableProps<T>) {
 	const t = useExtracted();
@@ -261,8 +259,6 @@ export function GenericDataTable<T>({
 		item: Record<string, any>,
 		// biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types
 		column: Column<any>,
-		// biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types
-		tableConfigParam?: GenericTableProps<any>["tableConfig"],
 		currentLocale?: string,
 		isMobile?: boolean,
 	) => {
@@ -328,7 +324,7 @@ export function GenericDataTable<T>({
 			}
 		}
 
-		if (value instanceof Date || (typeof value === "string" && Date.parse(value))) {
+		if (value instanceof Date || (typeof value === "string" && ISO_TIMESTAMP.test(value))) {
 			return formatDate(value, currentLocale || "en");
 		}
 
@@ -514,7 +510,6 @@ export function GenericDataTable<T>({
 														// biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types
 														item as Record<string, any>,
 														column,
-														tableConfig,
 														locale,
 													)}
 												</TableCell>
@@ -559,7 +554,7 @@ export function GenericDataTable<T>({
 										</span>
 										<span className="col-span-2 font-medium wrap-break-word overflow-hidden">
 											{/* biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types */}
-											{renderCell(item as Record<string, any>, column, tableConfig, locale, true)}
+											{renderCell(item as Record<string, any>, column, locale, true)}
 										</span>
 									</div>
 								))}
@@ -580,7 +575,7 @@ export function GenericDataTable<T>({
 											)}
 										>
 											{/* biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types */}
-											{renderCell(item as Record<string, any>, column, tableConfig, locale, true)}
+											{renderCell(item as Record<string, any>, column, locale, true)}
 										</div>
 									</div>
 								))}
