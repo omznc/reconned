@@ -63,4 +63,30 @@ describe("auth rate limit", () => {
 		expect(statuses.slice(0, 10)).not.toContain(429);
 		expect(statuses[10]).toBe(429);
 	});
+
+	test("429 body has a better-auth error shape", async () => {
+		const ip = freshIp();
+		const body = { email: `test-${crypto.randomUUID()}@example.com` };
+		for (let i = 0; i < 3; i++) {
+			await post("/send-verification-email", ip, body);
+		}
+		const limited = await post("/send-verification-email", ip, body);
+		expect(limited.status).toBe(429);
+		expect(await limited.json()).toEqual({
+			message: "Too many requests. Try again later.",
+			code: "TOO_MANY_REQUESTS",
+		});
+	});
+
+	test("trailing slash and double slash variants share the sign-in bucket", async () => {
+		const headers = { ...CAPTCHA_HEADER, ...freshIp() };
+		const body = { email: `test-${crypto.randomUUID()}@example.com`, password: `bad-${crypto.randomUUID()}` };
+		const paths = ["/sign-in/email", "/sign-in/email/", "//sign-in/email", "/sign-in//email", "/sign-in/email//"];
+		const statuses: number[] = [];
+		for (let i = 0; i < 11; i++) {
+			statuses.push((await post(paths[i % paths.length] as string, headers, body)).status);
+		}
+		expect(statuses.slice(0, 10)).not.toContain(429);
+		expect(statuses[10]).toBe(429);
+	});
 });

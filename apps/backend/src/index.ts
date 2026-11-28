@@ -97,7 +97,10 @@ async function handleBetterAuth(request: Request): Promise<Response> {
 
 	const limited = await authRateLimit(request);
 	if (limited) {
-		return addCORSHeaders(limited, request, corsOrigins);
+		const corsLimited = addCORSHeaders(limited, request, corsOrigins);
+		// Lets browser clients read Retry-After on a cross-origin 429.
+		corsLimited.headers.set("Access-Control-Expose-Headers", "Retry-After");
+		return corsLimited;
 	}
 
 	const response = await auth.handler(request);
