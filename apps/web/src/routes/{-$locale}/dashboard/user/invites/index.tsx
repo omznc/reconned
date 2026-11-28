@@ -95,6 +95,7 @@ function InvitesPage() {
 												{formatDate(invite.eventDateStart, locale, {
 													dateStyle: "short",
 													timeStyle: "short",
+													hourCycle: "h23",
 												})}
 											</span>
 										</div>

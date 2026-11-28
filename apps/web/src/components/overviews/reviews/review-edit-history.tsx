@@ -97,6 +97,7 @@ export function ReviewEditHistory({ reviewId, open: controlledOpen, onOpenChange
 											{formatDate(entry.createdAt, locale, {
 												dateStyle: "medium",
 												timeStyle: "short",
+												hourCycle: "h23",
 											})}
 										</span>
 									</div>
