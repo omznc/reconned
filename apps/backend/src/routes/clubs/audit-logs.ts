@@ -8,7 +8,10 @@ import { paginationQuerySchema, paginationResponseSchema } from "../../lib/schem
 
 const clubsAuditLogsRouter = new Router();
 
-const emailKeys = new Set(["email", "useremail", "memberemail"]);
+// contactEmail is the club's public contact field, so it stays visible.
+function isPrivateEmailKey(key: string): boolean {
+	return /email/i.test(key) && key !== "contactEmail";
+}
 
 function parseActionData(actionData: unknown): unknown {
 	if (typeof actionData !== "string") {
@@ -30,7 +33,7 @@ function redactEmails(value: unknown): unknown {
 	}
 	return Object.fromEntries(
 		Object.entries(value)
-			.filter(([key]) => !emailKeys.has(key.toLowerCase()))
+			.filter(([key]) => !isPrivateEmailKey(key))
 			.map(([key, entry]) => [key, redactEmails(entry)]),
 	);
 }
@@ -88,6 +91,7 @@ clubsAuditLogsRouter.get(
 					id: user.id,
 					name: user.name,
 					email: user.email,
+					isPrivateEmail: user.isPrivateEmail,
 				},
 			})
 			.from(clubAuditLog)
@@ -101,8 +105,16 @@ clubsAuditLogsRouter.get(
 		const total = totalData[0]?.count || 0;
 
 		return response.json({
-			logs: logs.map((log) => ({
+			logs: logs.map(({ user: logUser, ...log }) => ({
 				...log,
+				user: logUser && {
+					id: logUser.id,
+					name: logUser.name,
+					email:
+						log.actionType === "MEMBER_JOINED_VIA_INVITE" && logUser.isPrivateEmail !== false
+							? null
+							: logUser.email,
+				},
 				actionData: redactedActionData(log.actionData),
 			})),
 			pagination: {
@@ -142,7 +154,7 @@ clubsAuditLogsRouter.get(
 								.object({
 									id: z.string(),
 									name: z.string(),
-									email: z.string(),
+									email: z.string().nullable(),
 								})
 								.nullable(),
 						}),

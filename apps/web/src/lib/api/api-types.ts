@@ -17913,7 +17913,7 @@ export interface operations {
 							user: {
 								id: string;
 								name: string;
-								email: string;
+								email: string | null;
 							} | null;
 						}[];
 						pagination: {
