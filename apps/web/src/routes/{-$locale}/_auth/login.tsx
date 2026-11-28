@@ -154,6 +154,8 @@ function LoginPageContent() {
 				onError: (ctx) => {
 					if (ctx.error.status === 403) {
 						toast.error(t("Your email has not been verified. "));
+					} else if (ctx.error.status === 429) {
+						toast.error(t("Too many sign-in attempts. Try again in a minute."));
 					} else {
 						if (ctx.error.message === "Missing CAPTCHA response") {
 							toast.error(t("Captcha error"));
