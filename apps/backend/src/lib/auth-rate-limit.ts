@@ -14,31 +14,61 @@ const RULES: Record<string, { window: number; max: number }> = {
 	"/two-factor/verify-backup-code": { window: 60, max: 10 },
 };
 
+// Raises the counter and makes sure the key has an expiry, even if the key was evicted or lost
+// its TTL. Returns the count and the remaining TTL in seconds.
+const INCR_SCRIPT = `
+local count = redis.call("INCR", KEYS[1])
+local ttl = redis.call("TTL", KEYS[1])
+if count == 1 or ttl < 0 then
+	redis.call("EXPIRE", KEYS[1], ARGV[1])
+	ttl = tonumber(ARGV[1])
+end
+return {count, ttl}
+`;
+
 /**
- * Fixed-window limit for sensitive better-auth POST paths. The counter is checked and raised in one
- * step before the handler runs, so parallel requests cannot pass the limit. The key is created with
- * its TTL first, so INCR can never leave a key without an expiry. Fails open if Redis is down.
+ * Same path rules as better-auth (trailing slashes removed), plus repeated slashes collapsed,
+ * because its router accepts a double slash too.
+ */
+function normalizeAuthPath(pathname: string): string {
+	return pathname
+		.slice(AUTH_PREFIX.length)
+		.replace(/\/{2,}/g, "/")
+		.replace(/\/+$/, "");
+}
+
+/**
+ * Fixed-window limit for sensitive better-auth POST paths. The counter is raised and the expiry is
+ * set in one Lua script before the handler runs, so parallel requests cannot pass the limit and a
+ * key cannot stay without an expiry. Fails open if Redis is down.
  * Returns a 429 response, or null to let the request through.
  */
 export async function authRateLimit(request: Request): Promise<Response | null> {
-	const path = new URL(request.url).pathname.slice(AUTH_PREFIX.length);
+	const path = normalizeAuthPath(new URL(request.url).pathname);
 	const rule = request.method === "POST" ? RULES[path] : undefined;
 	const clientKey = rateLimitKey(request);
 	if (!rule || clientKey.startsWith(RATE_LIMIT_BYPASS_PREFIX)) {
 		return null;
 	}
 
-	const key = `${clientKey}:auth:${path}`;
 	try {
-		await redis.send("SET", [key, "0", "EX", String(rule.window), "NX"]);
-		if ((await redis.incr(key)) <= rule.max) {
+		const [count, ttl] = (await redis.send("EVAL", [
+			INCR_SCRIPT,
+			"1",
+			`${clientKey}:auth:${path}`,
+			String(rule.window),
+		])) as [number, number];
+		if (count <= rule.max) {
 			return null;
 		}
-		const ttl = await redis.ttl(key);
-		return new Response(JSON.stringify({ error: "Too many requests" }), {
-			status: 429,
-			headers: { "Content-Type": "application/json", "Retry-After": String(ttl > 0 ? ttl : rule.window) },
-		});
+		// Same body shape as better-auth errors, because its clients read `message`.
+		return new Response(
+			JSON.stringify({ message: "Too many requests. Try again later.", code: "TOO_MANY_REQUESTS" }),
+			{
+				status: 429,
+				headers: { "Content-Type": "application/json", "Retry-After": String(ttl > 0 ? ttl : rule.window) },
+			},
+		);
 	} catch (error) {
 		logger.emit({
 			severityText: "error",
