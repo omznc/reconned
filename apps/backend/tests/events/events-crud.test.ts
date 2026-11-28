@@ -355,6 +355,15 @@ describe("event listing endpoints", () => {
 		}
 	});
 
+	test("upcoming events reject a limit outside 1 to 100", async () => {
+		const owner = await createUser();
+
+		for (const limit of [0, 101]) {
+			const response = await api(owner.cookie).get(`/api/events/upcoming?limit=${limit}`);
+			expect(response.status).toBe(400);
+		}
+	});
+
 	test("calendar view requires a start and end date", async () => {
 		const owner = await createUser();
 
