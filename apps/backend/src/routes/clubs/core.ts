@@ -50,10 +50,11 @@ const clubFilePrefix = (clubId: string) => `club/${clubId}/`;
 
 const baseClubSchema = createSelectSchema(club);
 
+const instagramTokenColumns = { instagramAccessToken: true, instagramRefreshToken: true } as const;
+
 const publicClubSchema = baseClubSchema
 	.omit({
-		instagramAccessToken: true,
-		instagramRefreshToken: true,
+		...instagramTokenColumns,
 		instagramTokenExpiry: true,
 		facebookPageId: true,
 		instagramTokenType: true,
@@ -523,8 +524,10 @@ clubsCoreRouter.get(
 
 		const membership = await requireClubManager(clubId, context.user.id);
 
+		const { instagramAccessToken, instagramRefreshToken, ...editableClub } = clubData[0];
+
 		return response.json({
-			...clubData[0],
+			...editableClub,
 			logoTile: logoTileOf(clubData[0].logoTile),
 			isCurrentUserOwner: membership.role === "CLUB_OWNER",
 		});
@@ -540,7 +543,7 @@ clubsCoreRouter.get(
 			}),
 			mcpTool: true,
 			response: {
-				200: baseClubSchema.extend({
+				200: baseClubSchema.omit(instagramTokenColumns).extend({
 					logoTile: logoTileResponseSchema,
 					isCurrentUserOwner: z.boolean(),
 				}),

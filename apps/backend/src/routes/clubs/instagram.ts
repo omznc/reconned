@@ -745,15 +745,16 @@ clubsInstagramRouter.get(
 		const pages = JSON.parse(session[0].pages);
 		const enrichedPages = await Promise.all(
 			pages.map(async (page: { id: string; name: string; access_token: string }) => {
+				const summary = { id: page.id, name: page.name };
 				try {
 					const igBusinessResponse = await getInstagramBusinessAccount(page.id, page.access_token);
 					return {
-						...page,
+						...summary,
 						instagram_business_account: igBusinessResponse?.instagram_business_account || null,
 					};
 				} catch {
 					return {
-						...page,
+						...summary,
 						instagram_business_account: null,
 					};
 				}
@@ -782,7 +783,6 @@ clubsInstagramRouter.get(
 						z.object({
 							id: z.string(),
 							name: z.string(),
-							access_token: z.string(),
 							instagram_business_account: z
 								.object({
 									id: z.string(),
