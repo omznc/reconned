@@ -994,7 +994,7 @@ clubsInstagramRouter.get(
 				id: z.string(),
 			}),
 			query: z.object({
-				limit: z.coerce.number().optional(),
+				limit: z.coerce.number().int().min(1).max(50).optional(),
 			}),
 			response: {
 				200: z.object({
