@@ -509,7 +509,9 @@ describe("GET /events filters, sorts and facets", () => {
 			});
 			expect(response.status).toBe(200);
 		};
-		const start = new Date(week.from.getTime() + HOUR_MS);
+		// On a weekend day week.from is in the past, and the API rejects a past start.
+		const startMs = Math.max(week.from.getTime() + HOUR_MS, Math.ceil((Date.now() + HOUR_MS) / 60_000) * 60_000);
+		const start = new Date(startMs);
 		const before = (await api().get(`/api/events?search=${wkToken}&facets=true`)).body
 			.openThisWeekendCount as number;
 		const farPast = new Date(Date.now() - 30 * DAY_MS);
@@ -522,7 +524,8 @@ describe("GET /events filters, sorts and facets", () => {
 			.openThisWeekendCount as number;
 		expect(typeof before).toBe("number");
 		expect(farFuture.getTime()).toBeGreaterThan(Date.now());
-		const openNowStillOpen = Date.now() <= start.getTime() + HOUR_MS;
+		const insideWeekend = start.getTime() >= week.from.getTime() && start.getTime() < week.to.getTime();
+		const openNowStillOpen = insideWeekend && Date.now() <= start.getTime() + HOUR_MS;
 		// The search narrows the header counts, so "before" is zero for this unique token.
 		expect(after - before).toBe(openNowStillOpen ? 1 : 0);
 	});

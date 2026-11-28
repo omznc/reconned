@@ -1,4 +1,4 @@
-import { toIntlLocale } from "@/lib/intl-locale";
+import { formatDate } from "@/components/redesign/format-event-date";
 
 ("use client");
 
@@ -48,7 +48,7 @@ function useDeleteReview(type: string, typeId: string) {
 		},
 		onSuccess: () => {
 			toast.success(t("Review deleted successfully"));
-			queryClient.invalidateQueries({ queryKey: [["reviews", type, typeId]] });
+			queryClient.invalidateQueries({ queryKey: ["reviews", type, typeId] });
 			router.refresh();
 		},
 		onError: () => {
@@ -132,11 +132,7 @@ function ReviewItem({
 	const t = useExtracted();
 	const locale = useLocale();
 	const isEdited = review.updatedAt !== review.createdAt;
-	const date = new Intl.DateTimeFormat(toIntlLocale(locale), {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-	}).format(new Date(review.createdAt));
+	const date = formatDate(review.createdAt, locale, { day: "numeric", month: "short", year: "numeric" });
 	return (
 		<article className="flex items-start gap-3">
 			<AuthorAvatar author={review.author} />

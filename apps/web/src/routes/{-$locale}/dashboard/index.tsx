@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import * as z from "zod";
 import { ErrorPage } from "@/components/error-page";
 import { ClubAvatar } from "@/components/identity/club-avatar";
 import { LoadingPage } from "@/components/loading-page";
 import { NotFoundPage } from "@/components/not-found-page";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Link } from "@/i18n/navigation";
 import apiServer from "@/lib/api/api";
-import { toIntlLocale } from "@/lib/intl-locale";
 
 const getDashboardStatsFn = createServerFn({ method: "GET" })
 	.validator(z.object({ userId: z.string() }))
@@ -28,6 +28,7 @@ export const Route = createFileRoute("/{-$locale}/dashboard/")({
 
 function DashboardPage() {
 	const t = useExtracted();
+	const locale = useLocale();
 	const stats = Route.useLoaderData();
 	const { user } = Route.useRouteContext();
 
@@ -145,9 +146,11 @@ function DashboardPage() {
 									<div>
 										<div className="font-medium">{registration.event?.name || ""}</div>
 										<div className="text-sm text-muted-foreground">
-											{new Date(registration.event?.dateStart || "").toLocaleDateString(
-												toIntlLocale("bs"),
-											)}
+											{registration.event?.dateStart
+												? formatDate(registration.event.dateStart, locale, {
+														dateStyle: "short",
+													})
+												: ""}
 										</div>
 									</div>
 									<div className="text-sm capitalize">{registration.type.toLowerCase()}</div>

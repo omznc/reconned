@@ -1,7 +1,6 @@
 "use client";
 
 import NoResults from "@public/errors/no-results.png";
-import { format } from "date-fns";
 import { ArrowDownUp, ArrowDownZA, ArrowUpAZ, MoreHorizontal, Search, X } from "lucide-react";
 import { useExtracted, useLocale } from "next-intl";
 import { useQueryState } from "nuqs";
@@ -9,6 +8,7 @@ import type { ChangeEvent, ReactNode } from "react";
 import { Children, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { Image } from "@/components/image";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -20,8 +20,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useRouter } from "@/i18n/navigation";
-import { getDateFnsLocale } from "@/lib/date-locale";
 import { cn } from "@/lib/utils";
+
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?)?$/;
 
 // Dot notation path type
 type DotNotation<T extends object> = {
@@ -65,10 +66,6 @@ interface GenericTableProps<T> {
 	filters?: Filter[];
 	searchPlaceholder?: string;
 	totalPages: number;
-	tableConfig?: {
-		dateFormat?: string;
-		locale?: "bs" | "en";
-	};
 	mobileActionsExpanded?: boolean; // Show all action buttons on mobile instead of dropdown
 }
 
@@ -97,7 +94,6 @@ export function GenericDataTable<T>({
 	filters,
 	searchPlaceholder = "Search...",
 	totalPages,
-	tableConfig,
 	mobileActionsExpanded = false,
 }: GenericTableProps<T>) {
 	const t = useExtracted();
@@ -263,8 +259,6 @@ export function GenericDataTable<T>({
 		item: Record<string, any>,
 		// biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types
 		column: Column<any>,
-		// biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types
-		tableConfigParam?: GenericTableProps<any>["tableConfig"],
 		currentLocale?: string,
 		isMobile?: boolean,
 	) => {
@@ -330,11 +324,8 @@ export function GenericDataTable<T>({
 			}
 		}
 
-		if (value instanceof Date || (typeof value === "string" && Date.parse(value))) {
-			const dateLocale = getDateFnsLocale(currentLocale || "en");
-			return format(new Date(value), tableConfigParam?.dateFormat || "PPP", {
-				locale: dateLocale,
-			});
+		if (value instanceof Date || (typeof value === "string" && ISO_TIMESTAMP.test(value))) {
+			return formatDate(value, currentLocale || "en");
 		}
 
 		if (config?.variant === "badge") {
@@ -519,7 +510,6 @@ export function GenericDataTable<T>({
 														// biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types
 														item as Record<string, any>,
 														column,
-														tableConfig,
 														locale,
 													)}
 												</TableCell>
@@ -564,7 +554,7 @@ export function GenericDataTable<T>({
 										</span>
 										<span className="col-span-2 font-medium wrap-break-word overflow-hidden">
 											{/* biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types */}
-											{renderCell(item as Record<string, any>, column, tableConfig, locale, true)}
+											{renderCell(item as Record<string, any>, column, locale, true)}
 										</span>
 									</div>
 								))}
@@ -585,7 +575,7 @@ export function GenericDataTable<T>({
 											)}
 										>
 											{/* biome-ignore lint/suspicious/noExplicitAny: Needed for flexible value types */}
-											{renderCell(item as Record<string, any>, column, tableConfig, locale, true)}
+											{renderCell(item as Record<string, any>, column, locale, true)}
 										</div>
 									</div>
 								))}

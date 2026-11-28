@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { History } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useState } from "react";
 import { Loader } from "@/components/loader";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Button } from "@/components/ui/button";
 import {
 	Credenza,
@@ -26,6 +26,7 @@ interface ReviewEditHistoryProps {
 
 export function ReviewEditHistory({ reviewId, open: controlledOpen, onOpenChange }: ReviewEditHistoryProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 	const [internalOpen, setInternalOpen] = useState(false);
 
 	const isControlled = controlledOpen !== undefined;
@@ -92,7 +93,13 @@ export function ReviewEditHistory({ reviewId, open: controlledOpen, onOpenChange
 								<div key={index} className="border rounded-lg p-4 space-y-2">
 									<div className="flex items-center justify-between text-xs text-muted-foreground">
 										<span>{t("Edited by {name}", { name: entry.editedBy.name })}</span>
-										<span>{format(new Date(entry.createdAt), "MMM dd, yyyy HH:mm")}</span>
+										<span>
+											{formatDate(entry.createdAt, locale, {
+												dateStyle: "medium",
+												timeStyle: "short",
+												hourCycle: "h23",
+											})}
+										</span>
 									</div>
 									<div className="flex items-center gap-2">
 										{[1, 2, 3, 4, 5].map((star) => (

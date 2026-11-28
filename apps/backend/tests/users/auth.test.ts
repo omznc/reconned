@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { CAPTCHA_HEADER, createUser } from "../helpers/auth";
+import { CAPTCHA_HEADER, createUser, freshIp } from "../helpers/auth";
 import { api } from "../helpers/client";
 import { BASE_URL } from "../helpers/env";
 
@@ -14,7 +14,7 @@ describe("authentication", () => {
 		const user = await createUser();
 		const response = await fetch(`${BASE_URL}/api/auth/sign-in/email`, {
 			method: "POST",
-			headers: { "content-type": "application/json", ...CAPTCHA_HEADER },
+			headers: { "content-type": "application/json", ...CAPTCHA_HEADER, ...freshIp() },
 			body: JSON.stringify({ email: user.email, password: "definitely-wrong-password" }),
 		});
 		expect(response.status).toBe(401);

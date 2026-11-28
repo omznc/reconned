@@ -40,7 +40,7 @@ import { isValidLanguage } from "../lib/i18n";
 import { detach, sendEmail } from "../lib/mail";
 import { logger, posthog } from "../lib/posthog";
 import { baseClubRuleSchema, baseEventSchema, paginationQuerySchema, paginationResponseSchema } from "../lib/schemas";
-import { deleteS3Files, getS3UploadUrl } from "../lib/storage";
+import { deleteS3Files, getS3UploadUrl, ownedKeysFromCdnUrls } from "../lib/storage";
 
 function sanitizeField(
 	value: string | null,
@@ -521,7 +521,7 @@ eventsRouter.get(
 			description: "Get upcoming events with privacy filtering",
 			mcpTool: true,
 			query: z.object({
-				limit: z.coerce.number().optional().default(25),
+				limit: z.coerce.number().int().min(1).max(100).optional().default(25),
 			}),
 			response: {
 				200: z.object({
@@ -1013,13 +1013,20 @@ async function lockEventAndCountPlaces(tx: Db, eventRecord: typeof event.$inferS
  * that can reduce the headcount, so "full" is a queue rather than a dead end.
  */
 async function promoteFromWaitlist(tx: Db, eventRecord: typeof event.$inferSelect) {
+	const [locked] = await tx
+		.select({ maxAttendees: event.maxAttendees })
+		.from(event)
+		.where(eq(event.id, eventRecord.id))
+		.for("update");
+	const maxAttendees = locked ? locked.maxAttendees : eventRecord.maxAttendees;
+
 	// No cap means nobody should be waiting at all, so an event that has just had its limit
 	// lifted empties its list in one go.
 	let freePlaces: number | null = null;
 
-	if (eventRecord.maxAttendees !== null) {
+	if (maxAttendees !== null) {
 		const taken = await getEventHeadcount(eventRecord.id, undefined, tx);
-		freePlaces = eventRecord.maxAttendees - taken;
+		freePlaces = maxAttendees - taken;
 
 		if (freePlaces <= 0) {
 			return [];
@@ -1485,12 +1492,7 @@ eventsRouter.delete(
 
 		// Only once the row is actually gone. Deleting the image first meant a failed delete
 		// left the event in place with its image permanently destroyed.
-		if (existingEvent.image) {
-			const imageKey = existingEvent.image.split("/").pop() || "";
-			if (imageKey) {
-				await deleteS3Files([imageKey], context.user.id);
-			}
-		}
+		await deleteS3Files(ownedKeysFromCdnUrls([existingEvent.image], `event/${existingEvent.id}/`), context.user.id);
 
 		await bustClubPublicCaches(existingEvent.clubId);
 
@@ -1614,12 +1616,7 @@ eventsRouter.delete(
 
 		await requireClubManager(existingEvent.clubId, context.user.id);
 
-		if (existingEvent.image) {
-			const imageKey = existingEvent.image.split("/").pop() || "";
-			if (imageKey) {
-				await deleteS3Files([imageKey], context.user.id);
-			}
-		}
+		await deleteS3Files(ownedKeysFromCdnUrls([existingEvent.image], `event/${existingEvent.id}/`), context.user.id);
 
 		await db.update(event).set({ image: null }).where(eq(event.id, eventId));
 
@@ -2411,6 +2408,8 @@ eventsRouter.delete(
 		const registrationId = existingRegistrationData[0].id;
 
 		const promoted = await db.transaction(async (tx) => {
+			await tx.execute(sql`SELECT 1 FROM "Event" WHERE id = ${eventRecord.id} FOR UPDATE`);
+
 			// The whole booking goes: the leader, their team invites and their guests.
 			await tx.delete(eventAttendee).where(eq(eventAttendee.bookingId, registrationId));
 			await tx.delete(eventRegistration).where(eq(eventRegistration.id, registrationId));

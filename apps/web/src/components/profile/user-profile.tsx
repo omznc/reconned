@@ -13,13 +13,13 @@ import {
 import { useOpenExternal, useShare } from "@/components/profile/use-profile-actions";
 import { EntityRow } from "@/components/redesign/entity-row";
 import { EventRow } from "@/components/redesign/event-row";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { type IdentityAction, IdentityPanel } from "@/components/redesign/identity-panel";
 import { type ProfileTab, ProfileTabs } from "@/components/redesign/profile-tabs";
 import { SectionCard } from "@/components/redesign/section-card";
 import { StatStrip } from "@/components/redesign/stat-strip";
 import { Link } from "@/i18n/navigation";
 import type { ApiResponse } from "@/lib/api/api-type-helpers";
-import { toIntlLocale } from "@/lib/intl-locale";
 
 type User = ApiResponse<"/api/users/{id}/profile", "get">;
 type Reviews = ApiResponse<"/api/reviews/{type}/{id}", "get">["reviews"];
@@ -183,11 +183,7 @@ function UpcomingEvents({ registrations }: { registrations: Registration[] }) {
 function PastEventRow({ registration }: { registration: Registration }) {
 	const locale = useLocale();
 	const { event } = registration;
-	const date = new Intl.DateTimeFormat(toIntlLocale(locale), {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-	}).format(new Date(event.dateStart));
+	const date = formatDate(event.dateStart, locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 	return (
 		<li>
 			<Link
@@ -244,9 +240,7 @@ function UserTabsNav({ user, reviews, tab, showEvents }: UserProfileProps & { sh
 function UserStats({ user }: { user: User }) {
 	const t = useExtracted();
 	const locale = useLocale();
-	const memberSince = new Intl.DateTimeFormat(toIntlLocale(locale), { month: "short", year: "numeric" }).format(
-		new Date(user.createdAt),
-	);
+	const memberSince = formatDate(user.createdAt, locale, { month: "short", year: "numeric" });
 	// A private profile sends null for the games and the rating: the cells leave the strip.
 	return (
 		<StatStrip

@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { user as userTable } from "./drizzle/schema";
 import { AUTHORIZATION_SERVER_METADATA_PATH, OAUTH_DISCOVERY_PATHS, withAgentAuth } from "./lib/agent-auth";
 import { auth } from "./lib/auth";
+import { authRateLimit } from "./lib/auth-rate-limit";
 import { rateLimitKey, redisCacheStore, redisRateLimitStore } from "./lib/cache";
 import { ROUTE_CACHE_PREFIX } from "./lib/cache-bust";
 import { db } from "./lib/db";
@@ -92,6 +93,14 @@ async function handleBetterAuth(request: Request): Promise<Response> {
 	const url = new URL(request.url);
 	if (!url.pathname.startsWith("/api/auth")) {
 		return new Response("Not Found", { status: 404 });
+	}
+
+	const limited = await authRateLimit(request);
+	if (limited) {
+		const corsLimited = addCORSHeaders(limited, request, corsOrigins);
+		// Lets browser clients read Retry-After on a cross-origin 429.
+		corsLimited.headers.set("Access-Control-Expose-Headers", "Retry-After");
+		return corsLimited;
 	}
 
 	const response = await auth.handler(request);

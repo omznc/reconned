@@ -1,10 +1,11 @@
 "use client";
 
 import { Edit, Trash } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useQueryState } from "nuqs";
 import { toast } from "sonner";
 import { GenericDataTable } from "@/components/generic-data-table";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { useConfirm } from "@/components/ui/alert-dialog-provider";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -22,6 +23,7 @@ interface FeatureFlagTableProps {
 
 export function FeatureFlagTable(props: FeatureFlagTableProps) {
 	const t = useExtracted();
+	const locale = useLocale();
 	const [, setFlagId] = useQueryState("flagId", { shallow: false });
 	const confirm = useConfirm();
 	const router = useRouter();
@@ -103,7 +105,7 @@ export function FeatureFlagTable(props: FeatureFlagTableProps) {
 						variant: "custom",
 						component: (_, flag) => (
 							<span className="text-sm text-muted-foreground">
-								{new Date(flag.createdAt).toLocaleDateString()}
+								{formatDate(flag.createdAt, locale, { dateStyle: "short" })}
 							</span>
 						),
 					},

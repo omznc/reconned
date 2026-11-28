@@ -1,6 +1,5 @@
 "use client";
 
-import { formatRelative } from "date-fns";
 import { ChevronLeft, ChevronRight, Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { Image } from "@/components/image";
@@ -10,8 +9,8 @@ import type { Post } from "@/lib/api/api-type-helpers";
 import "@/components/editor/editor.css";
 import { useExtracted, useLocale } from "next-intl";
 import sanitizeHtml from "sanitize-html";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { useOverflow } from "@/hooks/use-overflow";
-import { getDateFnsLocale } from "@/lib/date-locale";
 import { cn } from "@/lib/utils";
 
 interface ClubPostProps {
@@ -23,7 +22,6 @@ interface ClubPostProps {
 export function ClubPost({ post, clubId, isManager }: ClubPostProps) {
 	const t = useExtracted();
 	const locale = useLocale();
-	const dateLocale = getDateFnsLocale(locale);
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 	const { ref, isOverflowing } = useOverflow();
@@ -36,9 +34,7 @@ export function ClubPost({ post, clubId, isManager }: ClubPostProps) {
 					<h3 className="font-medium">{post.title}</h3>
 					<p className="text-sm text-muted-foreground">
 						{t("Posted on {date}", {
-							date: formatRelative(new Date(post.createdAt), new Date(), {
-								locale: dateLocale,
-							}),
+							date: formatDate(post.createdAt, locale, { dateStyle: "medium" }),
 						})}
 					</p>
 				</div>

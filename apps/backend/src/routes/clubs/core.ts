@@ -36,16 +36,25 @@ import {
 	paginationQuerySchema,
 	paginationResponseSchema,
 } from "../../lib/schemas";
-import { deleteS3Files, getS3UploadUrl, keyFromCdnUrl, MAX_UPLOAD_FILE_SIZE } from "../../lib/storage";
+import {
+	assertOwnedCdnUrls,
+	deleteS3Files,
+	getS3UploadUrl,
+	MAX_UPLOAD_FILE_SIZE,
+	ownedKeysFromCdnUrls,
+} from "../../lib/storage";
 
 const clubsCoreRouter = new Router();
 
+const clubFilePrefix = (clubId: string) => `club/${clubId}/`;
+
 const baseClubSchema = createSelectSchema(club);
+
+const instagramTokenColumns = { instagramAccessToken: true, instagramRefreshToken: true } as const;
 
 const publicClubSchema = baseClubSchema
 	.omit({
-		instagramAccessToken: true,
-		instagramRefreshToken: true,
+		...instagramTokenColumns,
 		instagramTokenExpiry: true,
 		facebookPageId: true,
 		instagramTokenType: true,
@@ -515,8 +524,10 @@ clubsCoreRouter.get(
 
 		const membership = await requireClubManager(clubId, context.user.id);
 
+		const { instagramAccessToken, instagramRefreshToken, ...editableClub } = clubData[0];
+
 		return response.json({
-			...clubData[0],
+			...editableClub,
 			logoTile: logoTileOf(clubData[0].logoTile),
 			isCurrentUserOwner: membership.role === "CLUB_OWNER",
 		});
@@ -532,7 +543,7 @@ clubsCoreRouter.get(
 			}),
 			mcpTool: true,
 			response: {
-				200: baseClubSchema.extend({
+				200: baseClubSchema.omit(instagramTokenColumns).extend({
 					logoTile: logoTileResponseSchema,
 					isCurrentUserOwner: z.boolean(),
 				}),
@@ -567,6 +578,7 @@ clubsCoreRouter.post(
 
 		const clubId = randomUUIDv7();
 		const now = new Date().toISOString();
+		assertOwnedCdnUrls([body.logo, body.headerImage], clubFilePrefix(clubId));
 
 		// The city is a reference-table row, not text: the client picks an id and the
 		// display name and slug are copied from it. That is what stops two clubs in
@@ -666,11 +678,20 @@ clubsCoreRouter.put(
 		await requireClubManager(clubId, context.user.id);
 
 		// Fetch existing club data for validation checks
-		const existingClubData = await db.select({ slug: club.slug }).from(club).where(eq(club.id, clubId)).limit(1);
+		const existingClubData = await db
+			.select({ slug: club.slug, logo: club.logo, headerImage: club.headerImage })
+			.from(club)
+			.where(eq(club.id, clubId))
+			.limit(1);
 
 		if (!existingClubData[0]) {
 			throw apiError.notFound("Club not found");
 		}
+
+		assertOwnedCdnUrls([body.logo, body.headerImage], clubFilePrefix(clubId), [
+			existingClubData[0].logo,
+			existingClubData[0].headerImage,
+		]);
 
 		if (body.slug && body.slug !== existingClubData[0].slug) {
 			const valid = await validateSlug(body.slug, clubId);
@@ -779,9 +800,7 @@ clubsCoreRouter.delete(
 			throw apiError.notFound("Club not found");
 		}
 
-		const filesToDelete = [keyFromCdnUrl(clubData[0].logo), keyFromCdnUrl(clubData[0].headerImage)].filter(
-			(key): key is string => key !== null,
-		);
+		const filesToDelete = ownedKeysFromCdnUrls([clubData[0].logo, clubData[0].headerImage], clubFilePrefix(clubId));
 
 		if (filesToDelete.length > 0) {
 			await deleteS3Files(filesToDelete, context.user.id);
@@ -932,10 +951,7 @@ clubsCoreRouter.delete(
 			})
 			.where(eq(club.id, clubId));
 
-		const logoKey = keyFromCdnUrl(existingLogoClub?.logo);
-		if (logoKey) {
-			await deleteS3Files([logoKey], context.user.id);
-		}
+		await deleteS3Files(ownedKeysFromCdnUrls([existingLogoClub?.logo], clubFilePrefix(clubId)), context.user.id);
 
 		await logClubAudit({
 			clubId,
@@ -993,10 +1009,10 @@ clubsCoreRouter.delete(
 			})
 			.where(eq(club.id, clubId));
 
-		const headerKey = keyFromCdnUrl(existingHeaderClub?.headerImage);
-		if (headerKey) {
-			await deleteS3Files([headerKey], context.user.id);
-		}
+		await deleteS3Files(
+			ownedKeysFromCdnUrls([existingHeaderClub?.headerImage], clubFilePrefix(clubId)),
+			context.user.id,
+		);
 
 		await logClubAudit({
 			clubId,

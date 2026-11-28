@@ -8,6 +8,43 @@ import { paginationQuerySchema, paginationResponseSchema } from "../../lib/schem
 
 const clubsAuditLogsRouter = new Router();
 
+// contactEmail is the club's public contact field, so it stays visible.
+function isPrivateEmailKey(key: string): boolean {
+	return /email/i.test(key) && key !== "contactEmail";
+}
+
+function parseActionData(actionData: unknown): unknown {
+	if (typeof actionData !== "string") {
+		return actionData;
+	}
+	try {
+		return JSON.parse(actionData);
+	} catch {
+		return {};
+	}
+}
+
+function redactEmails(value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map(redactEmails);
+	}
+	if (value === null || typeof value !== "object") {
+		return value;
+	}
+	return Object.fromEntries(
+		Object.entries(value)
+			.filter(([key]) => !isPrivateEmailKey(key))
+			.map(([key, entry]) => [key, redactEmails(entry)]),
+	);
+}
+
+function redactedActionData(actionData: unknown): Record<string, unknown> {
+	const redacted = redactEmails(parseActionData(actionData));
+	return redacted !== null && typeof redacted === "object" && !Array.isArray(redacted)
+		? (redacted as Record<string, unknown>)
+		: {};
+}
+
 clubsAuditLogsRouter.get(
 	"/clubs/:id/audit-logs",
 	async ({ params, context, query, response }) => {
@@ -54,6 +91,7 @@ clubsAuditLogsRouter.get(
 					id: user.id,
 					name: user.name,
 					email: user.email,
+					isPrivateEmail: user.isPrivateEmail,
 				},
 			})
 			.from(clubAuditLog)
@@ -67,9 +105,17 @@ clubsAuditLogsRouter.get(
 		const total = totalData[0]?.count || 0;
 
 		return response.json({
-			logs: logs.map((log) => ({
+			logs: logs.map(({ user: logUser, ...log }) => ({
 				...log,
-				actionData: log.actionData as Record<string, unknown>,
+				user: logUser && {
+					id: logUser.id,
+					name: logUser.name,
+					email:
+						log.actionType === "MEMBER_JOINED_VIA_INVITE" && logUser.isPrivateEmail !== false
+							? null
+							: logUser.email,
+				},
+				actionData: redactedActionData(log.actionData),
 			})),
 			pagination: {
 				page,
@@ -108,7 +154,7 @@ clubsAuditLogsRouter.get(
 								.object({
 									id: z.string(),
 									name: z.string(),
-									email: z.string(),
+									email: z.string().nullable(),
 								})
 								.nullable(),
 						}),

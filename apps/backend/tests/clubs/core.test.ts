@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { MAX_UPLOAD_FILE_SIZE } from "../../src/lib/storage";
-import { createUser, type TestUser } from "../helpers/auth";
+import { createUser, type TestUser, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
+import { testEnv } from "../helpers/env";
 
 async function createClub(owner: TestUser, overrides: Record<string, unknown> = {}) {
 	const countries = await api(owner.cookie).get("/api/countries");
@@ -136,10 +137,63 @@ describe("clubs core", () => {
 			expect(response.body.id).toBe(club.id);
 		});
 
+		test("does not return Instagram tokens", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			await testDb`UPDATE "Club" SET "instagramAccessToken" = 'secret-access', "instagramRefreshToken" = 'secret-refresh' WHERE id = ${club.id}`;
+
+			const response = await api(owner.cookie).get(`/api/clubs/${club.id}/information`);
+			expect(response.status).toBe(200);
+			expect(response.body).not.toHaveProperty("instagramAccessToken");
+			expect(response.body).not.toHaveProperty("instagramRefreshToken");
+			expect(JSON.stringify(response.body)).not.toContain("secret-");
+		});
+
 		test("returns 404 for a non-existent club", async () => {
 			const owner = await createUser();
 			const response = await api(owner.cookie).get(`/api/clubs/${crypto.randomUUID()}/information`);
 			expect(response.status).toBe(404);
+		});
+	});
+
+	describe("logo and header URL validation", () => {
+		test("accepts a CDN URL under the club's own prefix", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const logo = `${testEnv.CDN_URL}/club/${club.id}/logo_10b.png?v=1`;
+
+			const response = await api(owner.cookie).put(`/api/clubs/${club.id}`, { logo });
+			expect(response.status).toBe(200);
+		});
+
+		test("rejects a foreign or non-CDN URL on update and create", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const other = await createClub(owner);
+
+			for (const url of [`${testEnv.CDN_URL}/club/${other.id}/logo_10b.png`, "https://example.com/logo.png"]) {
+				const logo = await api(owner.cookie).put(`/api/clubs/${club.id}`, { logo: url });
+				expect(logo.status).toBe(400);
+				const header = await api(owner.cookie).put(`/api/clubs/${club.id}`, { headerImage: url });
+				expect(header.status).toBe(400);
+				const created = await api(owner.cookie).post("/api/clubs", {
+					name: `Core Club ${crypto.randomUUID().slice(0, 8)}`,
+					countryId: 1,
+					location: "Sarajevo",
+					logo: url,
+				});
+				expect(created.status).toBe(400);
+			}
+		});
+
+		test("keeps a URL that the club already stores", async () => {
+			const owner = await createUser();
+			const club = await createClub(owner);
+			const legacy = "https://example.com/legacy-logo.png";
+			await testDb`UPDATE "Club" SET logo = ${legacy} WHERE id = ${club.id}`;
+
+			const response = await api(owner.cookie).put(`/api/clubs/${club.id}`, { logo: legacy });
+			expect(response.status).toBe(200);
 		});
 	});
 

@@ -20,6 +20,12 @@ function cookieFromResponse(response: Response): string {
 		.join("; ");
 }
 
+/** A unique client IP per call, so the auth rate limiter sees each test user as a separate client. */
+export function freshIp(): Record<string, string> {
+	const n = crypto.getRandomValues(new Uint8Array(3));
+	return { "cf-connecting-ip": `10.${n[0]}.${n[1]}.${n[2]}` };
+}
+
 /** Signs up (and if needed signs in) a fresh unique user, returning its session cookie. */
 export async function createUser(overrides: { name?: string; password?: string } = {}): Promise<TestUser> {
 	const email = `test-${crypto.randomUUID()}@example.com`;
@@ -28,7 +34,7 @@ export async function createUser(overrides: { name?: string; password?: string }
 
 	const signUpResponse = await fetch(`${BASE_URL}/api/auth/sign-up/email`, {
 		method: "POST",
-		headers: { "content-type": "application/json", ...CAPTCHA_HEADER },
+		headers: { "content-type": "application/json", ...CAPTCHA_HEADER, ...freshIp() },
 		body: JSON.stringify({ name, email, password }),
 	});
 	if (!signUpResponse.ok) {
@@ -62,7 +68,7 @@ export async function makeAdmin(user: TestUser): Promise<TestUser> {
 export async function signIn(email: string, password: string): Promise<string> {
 	const response = await fetch(`${BASE_URL}/api/auth/sign-in/email`, {
 		method: "POST",
-		headers: { "content-type": "application/json", ...CAPTCHA_HEADER },
+		headers: { "content-type": "application/json", ...CAPTCHA_HEADER, ...freshIp() },
 		body: JSON.stringify({ email, password }),
 	});
 	if (!response.ok) {

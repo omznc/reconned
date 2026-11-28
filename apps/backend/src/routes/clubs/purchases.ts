@@ -7,9 +7,11 @@ import { logClubAudit } from "../../lib/audit-logger";
 import { requireClubManager } from "../../lib/club-access";
 import { db } from "../../lib/db";
 import { paginationQuerySchema, paginationResponseSchema } from "../../lib/schemas";
-import { deleteS3Files, getS3UploadUrl } from "../../lib/storage";
+import { assertOwnedCdnUrls, deleteS3Files, getS3UploadUrl, ownedKeysFromCdnUrls } from "../../lib/storage";
 
 const clubsPurchasesRouter = new Router();
+
+const receiptPrefix = (clubId: string) => `receipt/${clubId}/`;
 
 const baseClubPurchaseSchema = createSelectSchema(clubPurchase);
 
@@ -148,6 +150,7 @@ clubsPurchasesRouter.post(
 		}
 
 		await requireClubManager(clubId, context.user.id);
+		assertOwnedCdnUrls(body.receiptUrls ?? [], receiptPrefix(clubId));
 
 		const purchaseId = crypto.randomUUID();
 
@@ -235,6 +238,8 @@ clubsPurchasesRouter.put(
 			throw apiError.notFound("Purchase not found");
 		}
 
+		assertOwnedCdnUrls(body.receiptUrls ?? [], receiptPrefix(clubId), purchaseData[0].receiptUrls ?? []);
+
 		const updatedPurchase = await db
 			.update(clubPurchase)
 			.set({
@@ -315,11 +320,10 @@ clubsPurchasesRouter.delete(
 		}
 
 		if (purchaseData[0].receiptUrls && purchaseData[0].receiptUrls.length > 0) {
-			const receiptKeys = purchaseData[0].receiptUrls.map((url) => {
-				const urlObj = new URL(url);
-				return urlObj.pathname.substring(1);
-			});
-			await deleteS3Files(receiptKeys, context.user.id);
+			await deleteS3Files(
+				ownedKeysFromCdnUrls(purchaseData[0].receiptUrls, receiptPrefix(clubId)),
+				context.user.id,
+			);
 		}
 
 		await db.delete(clubPurchase).where(eq(clubPurchase.id, purchaseId));
@@ -369,7 +373,7 @@ clubsPurchasesRouter.post(
 		await requireClubManager(clubId, context.user.id);
 
 		const secureFilename = `${Date.now()}_${body.file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-		const key = `receipt/${clubId}/${secureFilename}`;
+		const key = `${receiptPrefix(clubId)}${secureFilename}`;
 
 		try {
 			const result = await getS3UploadUrl(key, body.file.type, body.file.size, context.user.id);

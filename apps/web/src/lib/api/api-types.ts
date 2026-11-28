@@ -13828,9 +13828,7 @@ export interface operations {
 						website: string | null;
 						instagramUsername: string | null;
 						instagramProfilePictureUrl: string | null;
-						instagramAccessToken: string | null;
 						instagramTokenExpiry: string | null;
-						instagramRefreshToken: string | null;
 						instagramConnected: boolean;
 						instagramBusinessId: string | null;
 						facebookPageId: string | null;
@@ -16385,7 +16383,6 @@ export interface operations {
 						pages: {
 							id: string;
 							name: string;
-							access_token: string;
 							instagram_business_account: {
 								id: string;
 								username?: string;
@@ -17916,7 +17913,7 @@ export interface operations {
 							user: {
 								id: string;
 								name: string;
-								email: string;
+								email: string | null;
 							} | null;
 						}[];
 						pagination: {

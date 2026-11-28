@@ -23,6 +23,19 @@ export function formatDateParts(value: DateInput, locale: string) {
 	};
 }
 
+/** Formats a date in the platform time zone, so the server and the browser print the same day. */
+export function formatDate(
+	value: DateInput,
+	locale: string,
+	options: Intl.DateTimeFormatOptions = { dateStyle: "long" },
+) {
+	const date = toDate(value);
+	if (Number.isNaN(date.getTime())) {
+		return "";
+	}
+	return new Intl.DateTimeFormat(toIntlLocale(locale), { timeZone: DEFAULT_TIME_ZONE, ...options }).format(date);
+}
+
 export function formatTime(value: DateInput, locale: string) {
 	return new Intl.DateTimeFormat(toIntlLocale(locale), {
 		timeZone: DEFAULT_TIME_ZONE,

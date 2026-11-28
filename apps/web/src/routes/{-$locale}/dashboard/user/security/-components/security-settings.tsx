@@ -1,4 +1,4 @@
-import { toIntlLocale } from "@/lib/intl-locale";
+import { formatDate } from "@/components/redesign/format-event-date";
 
 ("use client");
 
@@ -93,7 +93,7 @@ export function SecuritySettings({
 							<AlertTitle>{passkey.name || t("Passkey")}</AlertTitle>
 							<AlertDescription>
 								{t("Created on {date}", {
-									date: new Date(passkey.createdAt).toLocaleDateString(toIntlLocale(locale), {
+									date: formatDate(passkey.createdAt, locale, {
 										year: "numeric",
 										month: "long",
 										day: "numeric",

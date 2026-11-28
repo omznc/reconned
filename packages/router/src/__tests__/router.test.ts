@@ -422,11 +422,14 @@ describe("parseBody", () => {
 
 function createInMemoryCacheStore() {
 	const store = new Map<string, string>();
+	const writtenTtls: (number | undefined)[] = [];
 	return {
 		get: async (key: string) => store.get(key) ?? null,
-		set: async (key: string, value: string, _options?: { ttl?: number }) => {
+		set: async (key: string, value: string, options?: { ttl?: number }) => {
 			store.set(key, value);
+			writtenTtls.push(options?.ttl);
 		},
+		_writtenTtls: () => writtenTtls,
 		del: async (key: string) => {
 			store.delete(key);
 		},
@@ -672,6 +675,30 @@ describe("router caching", () => {
 
 		const res = await router.handle(createMockRequest("http://localhost/items"), createMockContext(), jsonResponse);
 		expect(res.headers.get("Cache-Control")).toBe("public, max-age=30, stale-while-revalidate=600");
+	});
+
+	test("should store a cache entry for the ttl only when serveStale is not set", async () => {
+		const { router, cacheStore } = createCachedRouter();
+
+		router.get("/items", () => jsonResponse({ data: "value" }), { cache: { key: "items", ttl: 30, swr: 600 } });
+		router.get("/defaults", () => jsonResponse({ data: "value" }), { cache: { key: "defaults", ttl: 30 } });
+
+		await router.handle(createMockRequest("http://localhost/items"), createMockContext(), jsonResponse);
+		await router.handle(createMockRequest("http://localhost/defaults"), createMockContext(), jsonResponse);
+
+		expect(cacheStore._writtenTtls()).toEqual([30, 30]);
+	});
+
+	test("should store a cache entry for the ttl plus swr when serveStale is set", async () => {
+		const { router, cacheStore } = createCachedRouter();
+
+		router.get("/items", () => jsonResponse({ data: "value" }), {
+			cache: { key: "items", ttl: 30, swr: 600, serveStale: true },
+		});
+
+		await router.handle(createMockRequest("http://localhost/items"), createMockContext(), jsonResponse);
+
+		expect(cacheStore._writtenTtls()).toEqual([630]);
 	});
 
 	test("should bust specific path-param-based cache keys", async () => {

@@ -1,13 +1,15 @@
 "use client";
 
 import { AddToCalendarButton as CalendarButtonBase } from "add-to-calendar-button-react";
-import { format } from "date-fns";
 import { useExtracted } from "next-intl";
+import { toDate } from "@/components/redesign/format-event-date";
+import { DEFAULT_TIME_ZONE } from "@/i18n/routing";
 import type { ClubRule, Event } from "@/lib/api/api-type-helpers";
 
 export default function AddEventToCalendarButton({ event }: { event: Event & { rules: ClubRule[] } }) {
 	const t = useExtracted();
-	const formatDate = (date: string) => format(new Date(date), "yyyy-MM-dd");
+	const formatDate = (date: string) =>
+		new Intl.DateTimeFormat("en-CA", { timeZone: DEFAULT_TIME_ZONE }).format(toDate(date));
 
 	const startDate = formatDate(event.dateStart);
 	let description = `${event.description}\n\n`;

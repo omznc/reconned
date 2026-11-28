@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { createUser, type TestUser } from "../helpers/auth";
+import { createUser, type TestUser, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
+import { testEnv } from "../helpers/env";
 
 describe("GET /users/:id", () => {
 	test("returns a user's public profile with memberships and registrations", async () => {
@@ -154,10 +155,43 @@ describe("PUT /users/:id", () => {
 	});
 });
 
+describe("PUT /users/:id image URL validation", () => {
+	test("rejects an image URL that is not under the user's own CDN prefix", async () => {
+		const user = await createUser();
+		const other = await createUser();
+
+		for (const image of [
+			`${testEnv.CDN_URL}/user/${other.id}/image_10b.png`,
+			`${testEnv.CDN_URL}/club/some-club/logo_10b.png`,
+			"https://example.com/avatar.png",
+		]) {
+			const response = await api(user.cookie).put(`/api/users/${user.id}`, { image });
+			expect(response.status).toBe(400);
+		}
+	});
+
+	test("accepts a stored external image URL with a version query", async () => {
+		const user = await createUser();
+		const stored = "https://lh3.googleusercontent.com/a/avatar=s96-c";
+		await testDb.unsafe(`UPDATE "User" SET image = '${stored}' WHERE id = '${user.id}'`);
+
+		const same = await api(user.cookie).put(`/api/users/${user.id}`, { image: `${stored}?v=123` });
+		expect(same.status).toBe(200);
+
+		const different = await api(user.cookie).put(`/api/users/${user.id}`, {
+			image: "https://example.com/other.png?v=123",
+		});
+		expect(different.status).toBe(400);
+	});
+});
+
 describe("DELETE /users/:id/image and /users/:id/header-image", () => {
 	test("clears the user's image", async () => {
 		const user = await createUser();
-		await api(user.cookie).put(`/api/users/${user.id}`, { image: "https://example.com/avatar.png" });
+		const update = await api(user.cookie).put(`/api/users/${user.id}`, {
+			image: `${testEnv.CDN_URL}/user/${user.id}/image_10b.png`,
+		});
+		expect(update.status).toBe(200);
 
 		const response = await api(user.cookie).delete(`/api/users/${user.id}/image`);
 		expect(response.status).toBe(200);

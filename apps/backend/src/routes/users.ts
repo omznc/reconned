@@ -44,7 +44,7 @@ import {
 	paginationQuerySchema,
 	paginationResponseSchema,
 } from "../lib/schemas";
-import { deleteS3Files, getS3UploadUrl, keyFromCdnUrl } from "../lib/storage";
+import { assertOwnedCdnUrls, deleteS3Files, getS3UploadUrl, ownedKeysFromCdnUrls } from "../lib/storage";
 import { Sanitize } from "../lib/user-sanitization";
 
 // Base schemas generated from Drizzle tables
@@ -742,11 +742,20 @@ usersRouter.put(
 		}
 
 		// Fetch existing user data for validation checks
-		const existingUserData = await db.select({ slug: user.slug }).from(user).where(eq(user.id, userId)).limit(1);
+		const existingUserData = await db
+			.select({ slug: user.slug, image: user.image, headerImage: user.headerImage })
+			.from(user)
+			.where(eq(user.id, userId))
+			.limit(1);
 
 		if (!existingUserData[0]) {
 			throw apiError.validation("User not found");
 		}
+
+		assertOwnedCdnUrls([body.image, body.headerImage], `user/${userId}/`, [
+			existingUserData[0].image,
+			existingUserData[0].headerImage,
+		]);
 
 		// Validate slug only if it's being changed
 		if (body.slug && body.slug !== existingUserData[0].slug) {
@@ -2336,9 +2345,7 @@ usersRouter.post(
 
 		// Read before the transaction: once the row is gone nothing points at these objects, and an
 		// orphaned avatar is still a picture of someone who asked to be forgotten.
-		const orphanedS3Keys = [keyFromCdnUrl(userData[0].image), keyFromCdnUrl(userData[0].headerImage)].filter(
-			(key): key is string => key !== null,
-		);
+		const orphanedS3Keys = ownedKeysFromCdnUrls([userData[0].image, userData[0].headerImage], `user/${userId}/`);
 
 		const accountData = await db
 			.select({

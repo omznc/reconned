@@ -1,9 +1,10 @@
 "use client";
 
 import { Copy, Key, Plus, Trash2 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { formatDate } from "@/components/redesign/format-event-date";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -29,6 +30,7 @@ interface ApiKey {
 
 export function McpSection() {
 	const t = useExtracted();
+	const locale = useLocale();
 	const [keys, setKeys] = useState<ApiKey[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
 	const [newKeyName, setNewKeyName] = useState("");
@@ -199,10 +201,11 @@ export function McpSection() {
 										<span className="text-xs text-muted-foreground font-mono">{key.prefix}...</span>
 									</div>
 									<div className="text-xs text-muted-foreground mt-1">
-										{t("Created")}: {new Date(key.createdAt).toLocaleDateString()}
+										{t("Created")}: {formatDate(key.createdAt, locale, { dateStyle: "short" })}
 										{key.lastUsedAt && (
 											<span className="ml-2">
-												{t("Last used")}: {new Date(key.lastUsedAt).toLocaleDateString()}
+												{t("Last used")}:{" "}
+												{formatDate(key.lastUsedAt, locale, { dateStyle: "short" })}
 											</span>
 										)}
 									</div>
