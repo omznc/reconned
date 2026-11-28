@@ -8,6 +8,40 @@ import { paginationQuerySchema, paginationResponseSchema } from "../../lib/schem
 
 const clubsAuditLogsRouter = new Router();
 
+const emailKeys = new Set(["email", "useremail", "memberemail"]);
+
+function parseActionData(actionData: unknown): unknown {
+	if (typeof actionData !== "string") {
+		return actionData;
+	}
+	try {
+		return JSON.parse(actionData);
+	} catch {
+		return {};
+	}
+}
+
+function redactEmails(value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map(redactEmails);
+	}
+	if (value === null || typeof value !== "object") {
+		return value;
+	}
+	return Object.fromEntries(
+		Object.entries(value)
+			.filter(([key]) => !emailKeys.has(key.toLowerCase()))
+			.map(([key, entry]) => [key, redactEmails(entry)]),
+	);
+}
+
+function redactedActionData(actionData: unknown): Record<string, unknown> {
+	const redacted = redactEmails(parseActionData(actionData));
+	return redacted !== null && typeof redacted === "object" && !Array.isArray(redacted)
+		? (redacted as Record<string, unknown>)
+		: {};
+}
+
 clubsAuditLogsRouter.get(
 	"/clubs/:id/audit-logs",
 	async ({ params, context, query, response }) => {
@@ -69,7 +103,7 @@ clubsAuditLogsRouter.get(
 		return response.json({
 			logs: logs.map((log) => ({
 				...log,
-				actionData: log.actionData as Record<string, unknown>,
+				actionData: redactedActionData(log.actionData),
 			})),
 			pagination: {
 				page,

@@ -151,12 +151,17 @@ clubsMembersRouter.post(
 			throw apiError.validation("Club ID is required");
 		}
 
-		await requireClubManager(clubId, context.user.id);
+		if (body.role === "MANAGER") {
+			await requireClubOwner(clubId, context.user.id);
+		} else {
+			await requireClubManager(clubId, context.user.id);
+		}
 
 		if (!body.userId) {
 			throw apiError.validation("User ID is required");
 		}
 
+		const role = body.role ?? "USER";
 		const existingMembership = await getMembershipIncludingArchived(clubId, body.userId);
 
 		if (existingMembership?.status === "ACTIVE") {
@@ -164,7 +169,7 @@ clubsMembersRouter.post(
 		}
 
 		const userData = await db
-			.select({ id: user.id, name: user.name, email: user.email })
+			.select({ id: user.id, name: user.name })
 			.from(user)
 			.where(eq(user.id, body.userId))
 			.limit(1);
@@ -178,7 +183,7 @@ clubsMembersRouter.post(
 			? await db
 					.update(clubMembership)
 					.set({
-						role: body.role || "USER",
+						role,
 						...CLEAR_ARCHIVE,
 						// A new start, as the invite path does; the home feed lists the member by this time.
 						startDate: new Date().toISOString(),
@@ -192,7 +197,7 @@ clubsMembersRouter.post(
 						id: randomUUIDv7(),
 						clubId,
 						userId: body.userId,
-						role: body.role || "USER",
+						role,
 						startDate: new Date().toISOString(),
 						createdAt: new Date().toISOString(),
 						updatedAt: new Date().toISOString(),
@@ -204,9 +209,8 @@ clubsMembersRouter.post(
 			actionType: "MEMBER_ADD",
 			actionData: {
 				userId: body.userId,
-				userEmail: userData[0].email,
 				userName: userData[0].name,
-				role: body.role || "USER",
+				role,
 				revivedFromArchive: Boolean(existingMembership),
 			},
 			userId: context.user.id,
@@ -513,7 +517,6 @@ clubsMembersRouter.put(
 			actionData: {
 				memberId,
 				memberName: targetMembershipData[0].user?.name,
-				memberEmail: targetMembershipData[0].user?.email,
 				fromRole: targetMembershipData[0].role,
 				toRole: body.role,
 			},
@@ -807,8 +810,13 @@ clubsMembersRouter.get(
 		}
 
 		// Build the query with all conditions upfront
+		const searchPattern = `%${search}%`;
 		const searchConditions = search
-			? or(ilike(user.name, `%${search}%`), ilike(user.email, `%${search}%`), ilike(user.callsign, `%${search}%`))
+			? or(
+					ilike(user.name, searchPattern),
+					context.isAdmin ? ilike(user.email, searchPattern) : undefined,
+					ilike(user.callsign, searchPattern),
+				)
 			: undefined;
 
 		// Get count of private members

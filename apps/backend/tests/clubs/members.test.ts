@@ -70,6 +70,25 @@ describe("club members", () => {
 		});
 	});
 
+	describe("member search", () => {
+		test("matches a name but not an email address", async () => {
+			const owner = await createUser();
+			const target = await createUser({ name: `Searchable ${crypto.randomUUID().slice(0, 8)}` });
+			const club = await createClub(owner);
+			await addMember(club.id, target);
+
+			const byName = await api(owner.cookie).get(
+				`/api/clubs/${club.id}/members?search=${target.name.split(" ")[1]}`,
+			);
+			expect(byName.status).toBe(200);
+			expect(byName.body.members.map((m: { userId: string }) => m.userId)).toContain(target.id);
+
+			const byEmail = await api(owner.cookie).get(`/api/clubs/${club.id}/members?search=${target.email}`);
+			expect(byEmail.status).toBe(200);
+			expect(byEmail.body.members).toEqual([]);
+		});
+	});
+
 	describe("GET /api/clubs/:id/members/count", () => {
 		test("unauthenticated request is rejected", async () => {
 			const owner = await createUser();
@@ -167,6 +186,39 @@ describe("club members", () => {
 
 			const membership = await api(target.cookie).get(`/api/clubs/${club.id}/membership`);
 			expect(membership.body.isMember).toBeTrue();
+		});
+
+		test("a manager cannot add a member as MANAGER but can add one as USER", async () => {
+			const owner = await createUser();
+			const manager = await createUser();
+			const target = await createUser();
+			const other = await createUser();
+			const club = await createClub(owner);
+			await addMember(club.id, manager, "MANAGER");
+
+			const asManager = await api(manager.cookie).post(`/api/clubs/${club.id}/members`, {
+				userId: target.id,
+				role: "MANAGER",
+			});
+			expect(asManager.status).toBe(403);
+
+			const asUser = await api(manager.cookie).post(`/api/clubs/${club.id}/members`, {
+				userId: other.id,
+				role: "USER",
+			});
+			expect(asUser.status).toBe(200);
+		});
+
+		test("the audit entry for an added member holds no email", async () => {
+			const owner = await createUser();
+			const target = await createUser();
+			const club = await createClub(owner);
+			await api(owner.cookie).post(`/api/clubs/${club.id}/members`, { userId: target.id });
+
+			const logs = await api(owner.cookie).get(`/api/clubs/${club.id}/audit-logs?actionType=MEMBER_ADD`);
+			expect(logs.status).toBe(200);
+			expect(logs.body.logs.length).toBe(1);
+			expect(JSON.stringify(logs.body.logs[0].actionData)).not.toContain(target.email);
 		});
 
 		test("cannot add a user who is already a member", async () => {
