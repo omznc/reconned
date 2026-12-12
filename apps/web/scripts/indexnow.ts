@@ -19,7 +19,8 @@ export function changedUrls(sitemap: string, since: Date): string[] {
 }
 
 if (import.meta.main) {
-	if (!Number.isFinite(WINDOW_HOURS)) throw new Error(`Bad INDEXNOW_WINDOW_HOURS: ${process.env.INDEXNOW_WINDOW_HOURS}`);
+	if (!Number.isFinite(WINDOW_HOURS))
+		throw new Error(`Bad INDEXNOW_WINDOW_HOURS: ${process.env.INDEXNOW_WINDOW_HOURS}`);
 	const sitemapRes = await fetch(`https://${HOST}/sitemap.xml`);
 	if (!sitemapRes.ok) throw new Error(`Sitemap fetch failed: HTTP ${sitemapRes.status}`);
 	const sitemap = await sitemapRes.text();
