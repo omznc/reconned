@@ -19,7 +19,10 @@ export function changedUrls(sitemap: string, since: Date): string[] {
 }
 
 if (import.meta.main) {
-	const sitemap = await (await fetch(`https://${HOST}/sitemap.xml`)).text();
+	if (!Number.isFinite(WINDOW_HOURS)) throw new Error(`Bad INDEXNOW_WINDOW_HOURS: ${process.env.INDEXNOW_WINDOW_HOURS}`);
+	const sitemapRes = await fetch(`https://${HOST}/sitemap.xml`);
+	if (!sitemapRes.ok) throw new Error(`Sitemap fetch failed: HTTP ${sitemapRes.status}`);
+	const sitemap = await sitemapRes.text();
 	const urlList = changedUrls(sitemap, new Date(Date.now() - WINDOW_HOURS * 3_600_000));
 	if (urlList.length === 0) {
 		console.log("IndexNow: no changed URLs");
