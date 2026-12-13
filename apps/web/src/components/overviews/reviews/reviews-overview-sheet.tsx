@@ -263,7 +263,9 @@ export function ReviewsOverviewSheet({
 									</div>
 
 									{/* Review Content */}
-									<p className="text-sm leading-relaxed whitespace-pre-wrap">{review.content}</p>
+									<p className="text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+										{review.content}
+									</p>
 								</div>
 							))}
 						</div>
