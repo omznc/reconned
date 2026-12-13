@@ -11,6 +11,7 @@ export const tableSearchSchema = z.object({
 	perPage: text,
 	role: text,
 	status: text,
+	unpaid: text,
 	actionType: text,
 });
 

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
 	boolean,
 	char,
+	date,
 	doublePrecision,
 	foreignKey,
 	index,
@@ -274,6 +275,93 @@ export const clubPurchase = pgTable(
 		})
 			.onUpdate("cascade")
 			.onDelete("cascade"),
+	],
+);
+
+export const feePeriod = pgEnum("FeePeriod", ["YEAR", "HALF_YEAR"]);
+
+export const clubFeePlan = pgTable(
+	"ClubFeePlan",
+	{
+		id: text().primaryKey().notNull(),
+		clubId: text().notNull(),
+		name: text().notNull(),
+		period: feePeriod().notNull(),
+		amount: doublePrecision().notNull(),
+		createdAt: timestamp({ precision: 3, mode: "string" }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+		updatedAt: timestamp({ precision: 3, mode: "string" }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+	},
+	(table) => [
+		index("ClubFeePlan_clubId_idx").using("btree", table.clubId.asc().nullsLast().op("text_ops")),
+		foreignKey({
+			columns: [table.clubId],
+			foreignColumns: [club.id],
+			name: "ClubFeePlan_clubId_fkey",
+		})
+			.onUpdate("cascade")
+			.onDelete("cascade"),
+	],
+);
+
+// Payments hold no link to ClubMembership: that row is hard-deleted when a member leaves.
+export const clubFeePayment = pgTable(
+	"ClubFeePayment",
+	{
+		id: text().primaryKey().notNull(),
+		clubId: text().notNull(),
+		userId: text(),
+		feePlanId: text(),
+		periodStart: date({ mode: "string" }).notNull(),
+		periodEnd: date({ mode: "string" }).notNull(),
+		amount: doublePrecision().notNull(),
+		method: text().default("cash").notNull(),
+		paidAt: timestamp({ precision: 3, mode: "string" }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+		recordedById: text(),
+		note: text(),
+		// The membership end date before this payment. Used to undo the payment.
+		previousEndDate: timestamp({ precision: 3, mode: "string" }),
+		createdAt: timestamp({ precision: 3, mode: "string" }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+	},
+	(table) => [
+		index("ClubFeePayment_clubId_paidAt_idx").using(
+			"btree",
+			table.clubId.asc().nullsLast().op("text_ops"),
+			table.paidAt.asc().nullsLast().op("timestamp_ops"),
+		),
+		index("ClubFeePayment_userId_idx").using("btree", table.userId.asc().nullsLast().op("text_ops")),
+		index("ClubFeePayment_clubId_userId_idx").using(
+			"btree",
+			table.clubId.asc().nullsLast().op("text_ops"),
+			table.userId.asc().nullsLast().op("text_ops"),
+		),
+		foreignKey({
+			columns: [table.clubId],
+			foreignColumns: [club.id],
+			name: "ClubFeePayment_clubId_fkey",
+		})
+			.onUpdate("cascade")
+			.onDelete("cascade"),
+		foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "ClubFeePayment_userId_fkey",
+		})
+			.onUpdate("cascade")
+			.onDelete("set null"),
+		foreignKey({
+			columns: [table.feePlanId],
+			foreignColumns: [clubFeePlan.id],
+			name: "ClubFeePayment_feePlanId_fkey",
+		})
+			.onUpdate("cascade")
+			.onDelete("set null"),
+		foreignKey({
+			columns: [table.recordedById],
+			foreignColumns: [user.id],
+			name: "ClubFeePayment_recordedById_fkey",
+		})
+			.onUpdate("cascade")
+			.onDelete("set null"),
 	],
 );
 

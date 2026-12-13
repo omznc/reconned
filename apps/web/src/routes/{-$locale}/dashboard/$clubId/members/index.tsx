@@ -21,6 +21,8 @@ const getMembersFn = createServerFn({ method: "GET" })
 					search: data.search,
 					role: data.role as "all" | "USER" | "MANAGER" | "CLUB_OWNER" | undefined,
 					status: data.status as "ACTIVE" | "ARCHIVED" | "ALL" | undefined,
+					// The URL value is "yes". With "true" the filter select shows no label after a direct load.
+					unpaid: data.unpaid === "yes" ? "true" : undefined,
 					sortBy: data.sortBy as "userName" | "userCallsign" | "role" | "createdAt" | undefined,
 					sortOrder: data.sortOrder as "asc" | "desc" | undefined,
 				},

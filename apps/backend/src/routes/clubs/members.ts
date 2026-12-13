@@ -1,6 +1,6 @@
 import { apiError, Router, responseSchema } from "@reconned/router";
 import { randomUUIDv7 } from "bun";
-import { and, count, desc, eq, ilike, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, lt, ne, or } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
 import * as z from "zod";
 import { club, clubMembership, user } from "../../drizzle/schema";
@@ -805,6 +805,15 @@ clubsMembersRouter.get(
 			}
 		}
 
+		// Only managers can filter by unpaid membership. Other requesters get the full list.
+		// A null end date means that the member has no paid period.
+		if (query.unpaid === "true" && isManager) {
+			const unpaid = or(isNull(clubMembership.endDate), lt(clubMembership.endDate, new Date().toISOString()));
+			if (unpaid) {
+				whereConditions.push(unpaid);
+			}
+		}
+
 		if (role && role !== "all") {
 			whereConditions.push(eq(clubMembership.role, role as "USER" | "MANAGER" | "CLUB_OWNER"));
 		}
@@ -949,7 +958,7 @@ clubsMembersRouter.get(
 			key: "club:{id}:members",
 			ttl: 300,
 			swr: 1800,
-			varyByQuery: ["page", "perPage", "search", "role", "status", "sortBy", "sortOrder"],
+			varyByQuery: ["page", "perPage", "search", "role", "status", "sortBy", "sortOrder", "unpaid"],
 			// NOT public-safe despite auth: false - member contact details are redacted per
 			// requesting user via Sanitize, and private clubs are membership-gated.
 			varyByUser: true,
@@ -966,6 +975,7 @@ clubsMembersRouter.get(
 				role: z.enum(["all", "USER", "MANAGER", "CLUB_OWNER"]).optional(),
 				status: z.enum(["ACTIVE", "ARCHIVED", "ALL"]).optional(),
 				sortBy: z.enum(["userName", "userCallsign", "role", "createdAt"]).optional(),
+				unpaid: z.enum(["true", "false"]).optional(),
 				sortOrder: z.enum(["asc", "desc"]).optional(),
 			}),
 			response: {

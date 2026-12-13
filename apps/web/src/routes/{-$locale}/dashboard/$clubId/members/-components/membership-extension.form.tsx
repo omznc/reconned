@@ -128,7 +128,7 @@ export function MembershipExtensionForm({
 
 		if (!(membership.startDate || membership.endDate)) {
 			return {
-				label: t("Unlimited"),
+				label: t("No end date"),
 				variant: "default",
 			} as const;
 		}

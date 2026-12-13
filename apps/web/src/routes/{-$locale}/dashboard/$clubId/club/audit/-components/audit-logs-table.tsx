@@ -69,6 +69,11 @@ export function AuditLogsTable({ logs, totalLogs, pageSize }: AuditLogsTableProp
 		CLUB_RULE_CREATE: t("Club rule creation"),
 		CLUB_RULE_DELETE: t("Club rule deletion"),
 		MEMBERSHIP_EXTENSION: t("Membership extension"),
+		MEMBERSHIP_PAYMENT: t("Membership payment"),
+		MEMBERSHIP_PAYMENT_DELETE: t("Membership payment deleted"),
+		FEE_PLAN_CREATE: t("Fee plan created"),
+		FEE_PLAN_UPDATE: t("Fee plan updated"),
+		FEE_PLAN_DELETE: t("Fee plan deleted"),
 	};
 
 	const getActionTypeLabel = (actionType: string): string => {

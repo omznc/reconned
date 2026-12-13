@@ -161,7 +161,7 @@ export function useClubNavigationItems(clubId: string, isManager: boolean, flat 
 				protected: true,
 			},
 			{
-				title: t("Expenses"),
+				title: t("Treasury"),
 				url: `/dashboard/${clubId}/club/spending`,
 				icon: DollarSign,
 				protected: true,
@@ -283,7 +283,7 @@ export function useClubsNavigationItems(
 					protected: true,
 				},
 				{
-					title: t("Expenses"),
+					title: t("Treasury"),
 					url: `/dashboard/${club.id}/club/spending`,
 					icon: DollarSign,
 					protected: true,

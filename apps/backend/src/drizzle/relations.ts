@@ -7,6 +7,8 @@ import {
 	club,
 	clubAlliance,
 	clubAuditLog,
+	clubFeePayment,
+	clubFeePlan,
 	clubInvite,
 	clubMembership,
 	clubPurchase,
@@ -87,6 +89,28 @@ export const clubPurchaseRelations = relations(clubPurchase, ({ one }) => ({
 	club: one(club, {
 		fields: [clubPurchase.clubId],
 		references: [club.id],
+	}),
+}));
+
+export const clubFeePlanRelations = relations(clubFeePlan, ({ one }) => ({
+	club: one(club, {
+		fields: [clubFeePlan.clubId],
+		references: [club.id],
+	}),
+}));
+
+export const clubFeePaymentRelations = relations(clubFeePayment, ({ one }) => ({
+	club: one(club, {
+		fields: [clubFeePayment.clubId],
+		references: [club.id],
+	}),
+	user: one(user, {
+		fields: [clubFeePayment.userId],
+		references: [user.id],
+	}),
+	feePlan: one(clubFeePlan, {
+		fields: [clubFeePayment.feePlanId],
+		references: [clubFeePlan.id],
 	}),
 }));
 

@@ -63,6 +63,7 @@ describe("GET /users/:id/export", () => {
 			"clubAuditLogs",
 			"apiKeys",
 			"oauthConsents",
+			"clubFeePayments",
 		]) {
 			expect(response.body[section]).toBeArray();
 		}

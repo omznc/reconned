@@ -67,6 +67,9 @@ interface GenericTableProps<T> {
 	searchPlaceholder?: string;
 	totalPages: number;
 	mobileActionsExpanded?: boolean; // Show all action buttons on mobile instead of dropdown
+	// Search param for the page number. Use another name when two tables share a page.
+	pageParam?: string;
+	hideSearch?: boolean;
 }
 
 // Helper function to get nested value
@@ -95,12 +98,14 @@ export function GenericDataTable<T>({
 	searchPlaceholder = "Search...",
 	totalPages,
 	mobileActionsExpanded = false,
+	pageParam = "page",
+	hideSearch = false,
 }: GenericTableProps<T>) {
 	const t = useExtracted();
 	const locale = useLocale();
 	const [isPending, startTransition] = useTransition();
 	const [search, setSearch] = useQueryState("search", { shallow: false, startTransition });
-	const [page, setPage] = useQueryState("page", {
+	const [page, setPage] = useQueryState(pageParam, {
 		defaultValue: "1",
 		shallow: false,
 		startTransition,
@@ -345,29 +350,31 @@ export function GenericDataTable<T>({
 		<div className={cn("space-y-4 w-full", hasActionsAsLastColumn && "overflow-x-auto")}>
 			{/* Controls */}
 			<div className="flex flex-col gap-4 md:flex-row md:items-center">
-				<div className="w-full md:w-[300px] relative">
-					<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						placeholder={searchPlaceholder}
-						value={inputValue}
-						onChange={handleSearchChange}
-						className="pl-9 pr-9 h-10 !bg-background"
-						maxLength={100}
-					/>
-					{inputValue && (
-						<Button
-							variant="ghost"
-							onClick={() =>
-								handleSearchChange({
-									target: { value: "" },
-								} as ChangeEvent<HTMLInputElement>)
-							}
-							className="absolute right-0 top-1/2 -translate-y-1/2 hover:bg-transparent h-10 w-10 shadow-none"
-						>
-							<X className="h-4 w-4" />
-						</Button>
-					)}
-				</div>
+				{!hideSearch && (
+					<div className="w-full md:w-[300px] relative">
+						<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+						<Input
+							placeholder={searchPlaceholder}
+							value={inputValue}
+							onChange={handleSearchChange}
+							className="pl-9 pr-9 h-10 !bg-background"
+							maxLength={100}
+						/>
+						{inputValue && (
+							<Button
+								variant="ghost"
+								onClick={() =>
+									handleSearchChange({
+										target: { value: "" },
+									} as ChangeEvent<HTMLInputElement>)
+								}
+								className="absolute right-0 top-1/2 -translate-y-1/2 hover:bg-transparent h-10 w-10 shadow-none"
+							>
+								<X className="h-4 w-4" />
+							</Button>
+						)}
+					</div>
+				)}
 
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
