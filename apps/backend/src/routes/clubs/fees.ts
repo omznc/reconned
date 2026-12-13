@@ -15,13 +15,12 @@ import {
 import { logClubAudit } from "../../lib/audit-logger";
 import { requireClubManager } from "../../lib/club-access";
 import { db } from "../../lib/db";
+import { parseDbTimestamp, sarajevoMidnight } from "../../lib/event-listing";
 import { posthog } from "../../lib/posthog";
 import { paginationQuerySchema, paginationResponseSchema } from "../../lib/schemas";
 
 const clubsFeesRouter = new Router();
 
-// Same zone as DEFAULT_TIME_ZONE in apps/web/src/i18n/routing.ts.
-const PLATFORM_TIME_ZONE = "Europe/Sarajevo";
 const MAX_AMOUNT = 100000;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -49,10 +48,7 @@ const paymentBodySchema = z.object({
 	paidAt: z.iso.datetime().optional(),
 });
 
-const yearQuerySchema = z
-	.string()
-	.regex(/^\d{4}$/)
-	.optional();
+const yearQuerySchema = z.coerce.number().int().min(2000).max(2100).optional();
 
 /** Route params are typed as optional. The route pattern always sets them. */
 function needed(value: string | undefined): string {
@@ -64,36 +60,6 @@ function needed(value: string | undefined): string {
 
 // ---------- Date helpers ----------
 
-/** Read a "timestamp without time zone" string from the database as a UTC instant. */
-function parseDbTimestamp(value: string): Date {
-	return new Date(`${value.replace(" ", "T").replace(/Z$/, "")}Z`);
-}
-
-/** Offset of the platform zone from UTC, in milliseconds, at the given instant. */
-function zoneOffsetMs(instant: number): number {
-	const parts = new Intl.DateTimeFormat("en-US", {
-		timeZone: PLATFORM_TIME_ZONE,
-		hourCycle: "h23",
-		year: "numeric",
-		month: "numeric",
-		day: "numeric",
-		hour: "numeric",
-		minute: "numeric",
-		second: "numeric",
-	}).formatToParts(new Date(instant));
-	const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
-	const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
-	return asUtc - Math.floor(instant / 1000) * 1000;
-}
-
-/** The instant of 00:00 on a calendar date in the platform zone. Month is 1-12. */
-function zonedMidnight(year: number, month: number, day: number): Date {
-	const naive = Date.UTC(year, month - 1, day);
-	// Two passes handle a day where the offset changes.
-	const first = naive - zoneOffsetMs(naive);
-	return new Date(naive - zoneOffsetMs(first));
-}
-
 function parseDateOnly(value: string): [number, number, number] {
 	const [year = 0, month = 0, day = 0] = value.split("-").map(Number);
 	return [year, month, day];
@@ -102,13 +68,13 @@ function parseDateOnly(value: string): [number, number, number] {
 /** The instant at 00:00 of the first day of a period. */
 function periodStartInstant(periodStart: string): Date {
 	const [year, month, day] = parseDateOnly(periodStart);
-	return zonedMidnight(year, month, day);
+	return sarajevoMidnight(year, month, day);
 }
 
 /** The last millisecond of the last day of a period, in the platform zone. */
 function periodEndInstant(periodEnd: string): Date {
 	const [year, month, day] = parseDateOnly(periodEnd);
-	return new Date(zonedMidnight(year, month, day + 1).getTime() - 1);
+	return new Date(sarajevoMidnight(year, month, day + 1).getTime() - 1);
 }
 
 function periodDates(period: FeePeriodValue, year: number, half: 1 | 2 | undefined) {
@@ -126,8 +92,8 @@ function yearBounds(year: number) {
 	return { start: `${year}-01-01T00:00:00.000Z`, end: `${year + 1}-01-01T00:00:00.000Z` };
 }
 
-function resolveYear(value: string | undefined): number {
-	return value ? Number(value) : new Date().getUTCFullYear();
+function resolveYear(value: number | undefined): number {
+	return value ?? new Date().getUTCFullYear();
 }
 
 // ---------- Fee plans ----------
@@ -196,7 +162,6 @@ clubsFeesRouter.post(
 	},
 	{
 		auth: true,
-		bustCache: ["club:{id}"],
 		schema: {
 			tags: ["Clubs"],
 			summary: "Create club fee plan",
@@ -241,7 +206,6 @@ clubsFeesRouter.put(
 	},
 	{
 		auth: true,
-		bustCache: ["club:{id}"],
 		schema: {
 			tags: ["Clubs"],
 			summary: "Update club fee plan",
@@ -279,7 +243,6 @@ clubsFeesRouter.delete(
 	},
 	{
 		auth: true,
-		bustCache: ["club:{id}"],
 		schema: {
 			tags: ["Clubs"],
 			summary: "Delete club fee plan",
@@ -330,8 +293,8 @@ async function insertPaymentAndExtend(
 		})
 		.returning();
 
-	// A null end date means unlimited. A payment never shortens a later end date.
-	const keepsEndDate = !membership.endDate || parseDbTimestamp(membership.endDate) >= periodEndAt;
+	// A null end date means no paid period yet. A payment never shortens a later end date.
+	const keepsEndDate = membership.endDate !== null && parseDbTimestamp(membership.endDate) >= periodEndAt;
 	const endDate = keepsEndDate ? membership.endDate : periodEndAt.toISOString();
 	const startDate = membership.startDate ?? periodStartInstant(periodStart).toISOString();
 
@@ -446,6 +409,35 @@ clubsFeesRouter.post(
 );
 
 /**
+ * Close the gap in the chain of payments. A later payment can store the period end of the deleted
+ * payment as its previous end date. Give it the previous end date of the deleted payment instead.
+ */
+async function spliceChain(tx: Tx, payment: typeof clubFeePayment.$inferSelect) {
+	if (!payment.userId) {
+		return;
+	}
+
+	const paymentEnd = periodEndInstant(payment.periodEnd).getTime();
+	const others = await tx
+		.select({ id: clubFeePayment.id, previousEndDate: clubFeePayment.previousEndDate })
+		.from(clubFeePayment)
+		.where(and(eq(clubFeePayment.clubId, payment.clubId), eq(clubFeePayment.userId, payment.userId)));
+
+	for (const other of others) {
+		const isLinked =
+			other.id !== payment.id &&
+			other.previousEndDate !== null &&
+			parseDbTimestamp(other.previousEndDate).getTime() === paymentEnd;
+		if (isLinked) {
+			await tx
+				.update(clubFeePayment)
+				.set({ previousEndDate: payment.previousEndDate })
+				.where(eq(clubFeePayment.id, other.id));
+		}
+	}
+}
+
+/**
  * Put the membership end date back after a payment is deleted. Skip it if somebody changed the
  * end date after the payment, because then the payment no longer owns that date.
  */
@@ -458,7 +450,8 @@ async function restoreEndDate(tx: Tx, payment: typeof clubFeePayment.$inferSelec
 		.select()
 		.from(clubMembership)
 		.where(and(eq(clubMembership.clubId, payment.clubId), eq(clubMembership.userId, payment.userId)))
-		.limit(1);
+		.limit(1)
+		.for("update");
 
 	if (!membership?.endDate) {
 		return null;
@@ -479,11 +472,8 @@ async function restoreEndDate(tx: Tx, payment: typeof clubFeePayment.$inferSelec
 		latest?.periodEnd ? periodEndInstant(latest.periodEnd).getTime() : null,
 	].filter((value): value is number => value !== null);
 
-	if (candidates.length === 0) {
-		return null;
-	}
-
-	const endDate = new Date(Math.max(...candidates)).toISOString();
+	// No earlier end date and no other payment: the member had no paid period before this payment.
+	const endDate = candidates.length === 0 ? null : new Date(Math.max(...candidates)).toISOString();
 	await tx
 		.update(clubMembership)
 		.set({ endDate, updatedAt: new Date().toISOString() })
@@ -508,6 +498,7 @@ clubsFeesRouter.delete(
 				throw apiError.notFound("Payment not found");
 			}
 
+			await spliceChain(tx, payment);
 			await tx.delete(clubFeePayment).where(eq(clubFeePayment.id, payment.id));
 			return { payment, endDate: await restoreEndDate(tx, payment) };
 		});

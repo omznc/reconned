@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createUser, type TestUser, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
+import { createEvent, register } from "../helpers/people";
 
 async function createClub(owner: TestUser) {
 	const countries = await api(owner.cookie).get("/api/countries");
@@ -13,7 +14,7 @@ async function createClub(owner: TestUser) {
 	return response.body.club as { id: string };
 }
 
-/** Adds `user` as a plain member. `endDate` is an ISO string or null for an unlimited membership. */
+/** Adds `user` as a plain member. `endDate` is an ISO string or null for a member with no end date. */
 async function addMember(clubId: string, user: TestUser, endDate: string | null = null) {
 	const id = crypto.randomUUID();
 	await testDb.unsafe(
@@ -88,12 +89,20 @@ describe("membership fees", () => {
 			expect(await dbEndDate(memberId)).toBe("2040-01-01T00:00:00.000Z");
 		});
 
-		test("an unlimited membership stays unlimited", async () => {
+		test("a member with no end date gets the end of the paid period", async () => {
 			const { owner, club, memberId } = await setup(null);
 
 			const response = await pay(owner, club.id, memberId);
 			expect(response.status).toBe(200);
-			expect(response.body.membership.endDate).toBeNull();
+			expect(sarajevoDay(response.body.membership.endDate)).toBe("2031-12-31");
+			expect(sarajevoDay((await dbEndDate(memberId)) as string)).toBe("2031-12-31");
+		});
+
+		test("deleting the only payment of a member with no end date clears the end date", async () => {
+			const { owner, club, memberId } = await setup(null);
+			const response = await pay(owner, club.id, memberId);
+
+			await api(owner.cookie).delete(`/api/clubs/${club.id}/fee-payments/${response.body.payment.id}`);
 			expect(await dbEndDate(memberId)).toBeNull();
 		});
 
@@ -148,6 +157,32 @@ describe("membership fees", () => {
 			);
 			expect(removed.status).toBe(200);
 			expect(sarajevoDay((await dbEndDate(memberId)) as string)).toBe("2030-12-31");
+		});
+
+		test("deleting payments out of order restores the original end date", async () => {
+			const { owner, club, memberId } = await setup("2029-03-01T00:00:00.000Z");
+			const first = await pay(owner, club.id, memberId, { year: 2030 });
+			const second = await pay(owner, club.id, memberId, { year: 2031 });
+			const remove = (id: string) => api(owner.cookie).delete(`/api/clubs/${club.id}/fee-payments/${id}`);
+
+			expect((await remove(first.body.payment.id)).status).toBe(200);
+			expect(sarajevoDay((await dbEndDate(memberId)) as string)).toBe("2031-12-31");
+			expect((await remove(second.body.payment.id)).status).toBe(200);
+			expect(await dbEndDate(memberId)).toBe("2029-03-01T00:00:00.000Z");
+		});
+
+		test("deleting two half year payments restores the end date in either order", async () => {
+			for (const firstToDelete of [1, 2]) {
+				const { owner, club, memberId } = await setup("2029-03-01T00:00:00.000Z");
+				const h1 = await pay(owner, club.id, memberId, { period: "HALF_YEAR", half: 1 });
+				const h2 = await pay(owner, club.id, memberId, { period: "HALF_YEAR", half: 2 });
+				const remove = (id: string) => api(owner.cookie).delete(`/api/clubs/${club.id}/fee-payments/${id}`);
+
+				const order = firstToDelete === 1 ? [h1, h2] : [h2, h1];
+				await remove(order[0]?.body.payment.id);
+				await remove(order[1]?.body.payment.id);
+				expect(await dbEndDate(memberId)).toBe("2029-03-01T00:00:00.000Z");
+			}
 		});
 
 		test("a plain member gets 403", async () => {
@@ -242,6 +277,37 @@ describe("membership fees", () => {
 	});
 
 	describe("GET /clubs/:id/treasury", () => {
+		test("rejects a year outside 2000 to 2100", async () => {
+			const { owner, club } = await setup();
+
+			expect((await api(owner.cookie).get(`/api/clubs/${club.id}/treasury?year=0000`)).status).toBe(400);
+			expect((await api(owner.cookie).get(`/api/clubs/${club.id}/fee-payments?year=0000`)).status).toBe(400);
+			expect((await api(owner.cookie).get(`/api/clubs/${club.id}/treasury?year=abc`)).status).toBe(400);
+		});
+
+		test("counts the cost of each paid attendee as event income", async () => {
+			const { owner, club } = await setup();
+			const event = await createEvent(owner, club.id, { costPerPerson: 15 });
+			const payers = [await createUser(), await createUser(), await createUser()];
+			for (const payer of payers) {
+				await register(payer, event.id);
+			}
+			const list = await api(owner.cookie).get(`/api/events/${event.id}/registrations`);
+			const attendeeIds = list.body.registrations.map(
+				(row: { createdBy: { attendeeId: string } }) => row.createdBy.attendeeId,
+			);
+			for (const attendeeId of attendeeIds.slice(0, 2)) {
+				const paid = await api(owner.cookie).put(`/api/events/${event.id}/attendees/${attendeeId}/payment`, {
+					paid: true,
+				});
+				expect(paid.status).toBe(200);
+			}
+
+			const response = await api(owner.cookie).get(`/api/clubs/${club.id}/treasury`);
+			expect(response.body.totals.events).toBe(30);
+			expect(response.body.totals.balance).toBe(30);
+		});
+
 		test("sums fees and expenses for the year", async () => {
 			const { owner, club, memberId } = await setup();
 			await pay(owner, club.id, memberId, { amount: 100 });

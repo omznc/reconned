@@ -81,10 +81,10 @@ export function MembershipPaymentForm({ clubId, membership, open, onOpenChange }
 	const [period, year, half] = form.watch(["period", "year", "half"]);
 	const endsOnJune = period === "HALF_YEAR" && half === "1";
 	const periodEnd = `${year}-${endsOnJune ? "06-30" : "12-31"}T12:00:00Z`;
-	// The server keeps a later end date, and a null end date (unlimited) stays null.
+	// The server keeps a later end date. A member with no end date gets the period end.
 	const currentEnd = membership.endDate;
 	const laterEnd = currentEnd && new Date(currentEnd) > new Date(periodEnd) ? currentEnd : periodEnd;
-	const paidUntil = currentEnd ? formatDate(laterEnd, locale) : t("Unlimited");
+	const paidUntil = formatDate(laterEnd, locale);
 
 	const handlePlanChange = (planId: string) => {
 		form.setValue("planId", planId);

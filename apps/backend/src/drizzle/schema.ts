@@ -328,6 +328,7 @@ export const clubFeePayment = pgTable(
 			table.clubId.asc().nullsLast().op("text_ops"),
 			table.paidAt.asc().nullsLast().op("timestamp_ops"),
 		),
+		index("ClubFeePayment_userId_idx").using("btree", table.userId.asc().nullsLast().op("text_ops")),
 		index("ClubFeePayment_clubId_userId_idx").using(
 			"btree",
 			table.clubId.asc().nullsLast().op("text_ops"),

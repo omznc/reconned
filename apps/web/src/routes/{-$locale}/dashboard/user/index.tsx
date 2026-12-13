@@ -24,10 +24,13 @@ const getUserFn = createServerFn({ method: "GET" })
 		if (error || !userFromDb) {
 			return null;
 		}
-		const { data: feePayments } = await apiServer.GET("/api/users/me/fee-payments");
+		const [{ data: feePayments }, reviews] = await Promise.all([
+			apiServer.GET("/api/users/me/fee-payments"),
+			fetchUserReviews(data.userId),
+		]);
 		return {
 			user: userFromDb,
-			reviews: await fetchUserReviews(data.userId),
+			reviews,
 			payments: feePayments?.payments ?? [],
 		};
 	});

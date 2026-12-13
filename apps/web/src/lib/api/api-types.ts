@@ -17655,7 +17655,7 @@ export interface operations {
 			query?: {
 				page?: unknown;
 				perPage?: unknown;
-				year?: string;
+				year?: number;
 			};
 			header?: never;
 			path: {
@@ -17795,7 +17795,7 @@ export interface operations {
 	clubsidtreasuryGet: {
 		parameters: {
 			query?: {
-				year?: string;
+				year?: number;
 			};
 			header?: never;
 			path: {

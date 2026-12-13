@@ -1,5 +1,5 @@
 {
-  "id": "0509fca0-14d3-460d-a1a3-58f8c19302c2",
+  "id": "59824cbb-a3e6-4963-937c-802548d8bc6d",
   "prevId": "96a0d718-cfe2-49a3-8c96-be6e2665b6f3",
   "version": "7",
   "dialect": "postgresql",
@@ -1480,6 +1480,22 @@
               "asc": true,
               "nulls": "last",
               "opclass": "timestamp_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ClubFeePayment_userId_idx": {
+          "name": "ClubFeePayment_userId_idx",
+          "columns": [
+            {
+              "expression": "userId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops"
             }
           ],
           "isUnique": false,

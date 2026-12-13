@@ -24,18 +24,19 @@ const getTreasuryFn = createServerFn({ method: "GET" })
 	.validator(spendingSearchSchema.extend({ clubId: z.string() }))
 	.handler(async ({ data }) => {
 		const path = { id: data.clubId };
+		const year = data.year ? Number(data.year) : undefined;
 		const { currentPage, pageSize } = parsePaging(data.page, data.perPage);
 		const payments = parsePaging(data.paymentsPage, data.perPage);
 		const [purchases, treasury, plans, feePayments] = await Promise.all([
 			apiServer.GET("/api/clubs/{id}/purchases", {
 				params: { path, query: { page: currentPage, perPage: pageSize } },
 			}),
-			apiServer.GET("/api/clubs/{id}/treasury", { params: { path, query: { year: data.year } } }),
+			apiServer.GET("/api/clubs/{id}/treasury", { params: { path, query: { year } } }),
 			apiServer.GET("/api/clubs/{id}/fee-plans", { params: { path } }),
 			apiServer.GET("/api/clubs/{id}/fee-payments", {
 				params: {
 					path,
-					query: { year: data.year, page: payments.currentPage, perPage: payments.pageSize },
+					query: { year, page: payments.currentPage, perPage: payments.pageSize },
 				},
 			}),
 		]);
