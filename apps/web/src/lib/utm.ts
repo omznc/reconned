@@ -6,7 +6,8 @@ export function withUtmSource(url: string): string {
 	} catch {
 		return url;
 	}
-	if (!parsed.protocol.startsWith("http") || parsed.hostname.endsWith("reconned.com")) {
+	const own = parsed.hostname === "reconned.com" || parsed.hostname.endsWith(".reconned.com");
+	if (!parsed.protocol.startsWith("http") || own) {
 		return url;
 	}
 	if (!parsed.searchParams.has("utm_source")) {
