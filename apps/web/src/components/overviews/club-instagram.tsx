@@ -8,6 +8,7 @@ import { useExtracted, useLocale } from "next-intl";
 import { InstagramIcon } from "@/components/icons";
 import { Image } from "@/components/image";
 import type { ApiResponse } from "@/lib/api/api-type-helpers";
+import { withUtmSource } from "@/lib/utm";
 
 type InstagramMediaResponse = ApiResponse<"/api/clubs/{id}/instagram/media", "get">;
 
@@ -39,7 +40,7 @@ export function ClubInstagram({ data, limit = 7 }: ClubInstagramProps) {
 		return (
 			<a
 				key={photo.id}
-				href={photo.permalink}
+				href={withUtmSource(photo.permalink)}
 				target="_blank"
 				rel="noopener noreferrer"
 				className="group overflow-hidden rounded-md aspect-square relative group hover:opacity-90 transition-opacity"
@@ -92,7 +93,7 @@ export function ClubInstagram({ data, limit = 7 }: ClubInstagramProps) {
 			{/* "View more" box that links to Instagram */}
 			{hasMorePhotos && data.username && (
 				<a
-					href={`https://instagram.com/${data.username}`}
+					href={withUtmSource(`https://instagram.com/${data.username}`)}
 					target="_blank"
 					rel="noopener noreferrer"
 					className="overflow-hidden rounded-md aspect-square relative group hover:opacity-70 transition-opacity flex flex-col items-center justify-center bg-sidebar border border-border"

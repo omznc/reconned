@@ -130,7 +130,11 @@ export function Footer({ locale, version }: { locale: string; version: FooterCom
 						</FooterLink>
 					</FooterColumn>
 					<FooterColumn title={t("Community")}>
-						<FooterLink href="https://discord.gg/fANDrYmFSy" icon={Users} external={true}>
+						<FooterLink
+							href="https://discord.gg/fANDrYmFSy?utm_source=reconned.com"
+							icon={Users}
+							external={true}
+						>
 							Discord
 						</FooterLink>
 						<FooterLink
@@ -147,7 +151,10 @@ export function Footer({ locale, version }: { locale: string; version: FooterCom
 						>
 							GitHub
 						</FooterLink>
-						<FooterLink href="https://www.facebook.com/profile.php?id=61572533350106" icon={FacebookIcon}>
+						<FooterLink
+							href="https://www.facebook.com/profile.php?id=61572533350106&utm_source=reconned.com"
+							icon={FacebookIcon}
+						>
 							Facebook
 						</FooterLink>
 					</FooterColumn>

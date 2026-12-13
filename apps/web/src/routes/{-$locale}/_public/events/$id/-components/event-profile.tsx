@@ -33,6 +33,7 @@ import type { ApiResponse, ClubRule, Event } from "@/lib/api/api-type-helpers";
 import type { LogoTile } from "@/lib/identity";
 import { toIntlLocale } from "@/lib/intl-locale";
 import { cn } from "@/lib/utils";
+import { withUtmSource } from "@/lib/utm";
 import { registrationState, timelineSteps } from "@/routes/{-$locale}/_public/events/$id/-lib/registration-state";
 
 interface ProfileClub {
@@ -248,7 +249,7 @@ function RegistrationBar({
 			<Fact icon={MapPin} title={event.location || t("Location to be announced")}>
 				{event.googleMapsLink ? (
 					<a
-						href={event.googleMapsLink}
+						href={withUtmSource(event.googleMapsLink)}
 						target="_blank"
 						rel="noopener noreferrer"
 						className="underline underline-offset-2"

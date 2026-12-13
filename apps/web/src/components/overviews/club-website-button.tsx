@@ -14,6 +14,7 @@ import {
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { withUtmSource } from "@/lib/utm";
 
 interface ClubWebsiteButtonProps {
 	website: string;
@@ -38,17 +39,13 @@ export function ClubWebsiteButton({ website, isVerified = false }: ClubWebsiteBu
 		}
 	};
 
-	const handleContinue = () => {
-		window.open(website, "_blank", "noopener,noreferrer");
-	};
-
-	const handleDirectClick = () => {
-		window.open(website, "_blank", "noopener,noreferrer");
+	const openWebsite = () => {
+		window.open(withUtmSource(website), "_blank", "noopener,noreferrer");
 	};
 
 	if (isVerified) {
 		return (
-			<Button variant="default" onClick={handleDirectClick}>
+			<Button variant="default" onClick={openWebsite}>
 				<Globe className="h-4 w-4" />
 				{formatWebsiteDisplay(website)}
 			</Button>
@@ -72,7 +69,7 @@ export function ClubWebsiteButton({ website, isVerified = false }: ClubWebsiteBu
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
-					<AlertDialogAction onClick={handleContinue}>{t("Continue")}</AlertDialogAction>
+					<AlertDialogAction onClick={openWebsite}>{t("Continue")}</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Href, IconComponent } from "@/components/redesign/types";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { withUtmSource } from "@/lib/utm";
 
 /** Side identity layout: the panel stacks on top on a phone, and sits on the left on a wide screen. */
 export function ProfileShell({ aside, children }: { aside: ReactNode; children: ReactNode }) {
@@ -52,7 +53,11 @@ export function ContactList({ items }: { items: ContactItem[] }) {
 					<li key={item.label}>
 						{item.href && !item.muted ? (
 							<Link
-								href={item.href}
+								href={
+									item.external && typeof item.href === "string"
+										? withUtmSource(item.href)
+										: item.href
+								}
 								{...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
 								className={cn(
 									base,

@@ -3,6 +3,7 @@
 import { useExtracted } from "next-intl";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/ui/alert-dialog-provider";
+import { withUtmSource } from "@/lib/utm";
 
 /** Shares the page link with the share sheet, or copies it. The tab query is dropped. */
 export function useShare(title: string) {
@@ -38,6 +39,6 @@ export function useOpenExternal(askFirst: boolean) {
 				return;
 			}
 		}
-		window.open(url, "_blank", "noopener,noreferrer");
+		window.open(withUtmSource(url), "_blank", "noopener,noreferrer");
 	};
 }

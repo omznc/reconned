@@ -255,7 +255,7 @@ function Home() {
 										omar: () => (
 											<Link
 												className="text-red-500 hover:text-red-400 transition-colors"
-												href="https://omarzunic.com?utm_source=reconned&utm_medium=homepage"
+												href="https://omarzunic.com?utm_source=reconned.com&utm_medium=homepage"
 											>
 												Omar Zunić
 											</Link>
@@ -263,7 +263,7 @@ function Home() {
 										safet: () => (
 											<Link
 												className="text-red-500 hover:text-red-400 transition-colors"
-												href="https://safetpojskic.com?utm_source=reconned&utm_medium=homepage"
+												href="https://safetpojskic.com?utm_source=reconned.com&utm_medium=homepage"
 											>
 												Safet Pojskić
 											</Link>

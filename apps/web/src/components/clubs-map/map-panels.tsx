@@ -22,6 +22,7 @@ import { VerifiedBadge } from "@/components/redesign/verified-badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { withUtmSource } from "@/lib/utm";
 
 /** The part of a club the panels need. `MapClub` in `clubs-map.tsx` satisfies it. */
 export interface PanelClub {
@@ -402,7 +403,7 @@ export function ClubCompactCard({ club, onClose }: { club: PanelClub; onClose: (
 				</Button>
 				{directions ? (
 					<Button asChild={true} variant="secondary" size="sm">
-						<a href={directions} target="_blank" rel="noopener noreferrer">
+						<a href={withUtmSource(directions)} target="_blank" rel="noopener noreferrer">
 							{t("Directions")}
 							<ArrowUpRightIcon aria-hidden={true} />
 						</a>
@@ -414,7 +415,7 @@ export function ClubCompactCard({ club, onClose }: { club: PanelClub; onClose: (
 					<li key={label}>
 						<Button asChild={true} variant="ghost" size="sm" className="size-8 p-0">
 							<a
-								href={href}
+								href={withUtmSource(href)}
 								target={href.startsWith("http") ? "_blank" : undefined}
 								rel="noopener noreferrer"
 								aria-label={label}

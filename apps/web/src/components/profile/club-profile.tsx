@@ -42,6 +42,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "@/i18n/navigation";
 import { toIntlLocale } from "@/lib/intl-locale";
 import type { loadClubPage } from "@/lib/server/club-page";
+import { withUtmSource } from "@/lib/utm";
 
 type LoadedClub = Extract<Awaited<ReturnType<typeof loadClubPage>>, { kind: "ok" }>;
 type Club = LoadedClub["club"];
@@ -349,7 +350,7 @@ function AlliancesSection({ alliances }: { alliances: Extras["alliances"] }) {
 						<div className="min-w-0">
 							{alliance.link ? (
 								<Link
-									href={alliance.link}
+									href={withUtmSource(alliance.link)}
 									target="_blank"
 									rel="noopener noreferrer"
 									className="font-semibold hover:underline"
