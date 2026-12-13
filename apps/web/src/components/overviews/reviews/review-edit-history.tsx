@@ -75,7 +75,7 @@ export function ReviewEditHistory({ reviewId, open: controlledOpen, onOpenChange
 				<CredenzaHeader>
 					<CredenzaTitle>{t("Review Edit History")}</CredenzaTitle>
 					<CredenzaDescription>
-						{history.length} {history.length === 1 ? t("edit") : t("edits")}
+						{history.length} {t("{count, plural, =1 {edit} other {edits}}", { count: history.length })}
 					</CredenzaDescription>
 				</CredenzaHeader>
 				<CredenzaBody>

@@ -23,9 +23,12 @@ export function ClubInstagram({ data, limit = 7 }: ClubInstagramProps) {
 
 	if (data.media.length === 0) {
 		return (
-			<div className="text-center w-full py-8 text-muted-foreground flex flex-col items-center justify-center">
-				<Image src={Error404} alt="404" draggable={false} className="w-full max-w-[400px] dark:invert" />
-				<p>{t("Nothing to show here")}</p>
+			<div className="text-center w-full pt-12 pb-6 space-y-4">
+				<Image src={Error404} alt="" draggable={false} className="w-full max-w-[300px] mx-auto dark:invert" />
+				<div>
+					<h3 className="font-semibold text-lg mb-2">{t("No photos yet")}</h3>
+					<p className="text-sm text-muted-foreground">{t("New Instagram posts will show here")}</p>
+				</div>
 			</div>
 		);
 	}
