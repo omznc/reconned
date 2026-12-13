@@ -19,7 +19,7 @@ export function ExpandableDescription({ description }: ExpandableDescriptionProp
 		<div className="space-y-2">
 			<p
 				className={cn(
-					"text-accent-foreground/80 whitespace-pre-wrap",
+					"text-accent-foreground/80 whitespace-pre-wrap [overflow-wrap:anywhere]",
 					!isExpanded && shouldShowButton && "line-clamp-6",
 				)}
 			>
