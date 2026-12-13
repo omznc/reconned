@@ -174,7 +174,7 @@ export function Footer({ locale, version }: { locale: string; version: FooterCom
 						</li>
 					</FooterColumn>
 				</div>
-				<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-xs">
+				<div className="flex flex-wrap items-center justify-between gap-3 pt-5 text-xs">
 					<p className="text-muted-foreground">© RECONNED, {new Date().getFullYear()}</p>
 					<FooterVersion locale={locale} version={version} />
 					<Link

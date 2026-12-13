@@ -331,7 +331,7 @@ function RulesCard({ rules }: { rules: ClubRule[] }) {
 									aria-hidden={true}
 								/>
 							</summary>
-							<p className="whitespace-pre-wrap px-3 pb-3 text-sm text-muted-foreground">
+							<p className="whitespace-pre-wrap [overflow-wrap:anywhere] px-3 pb-3 text-sm text-muted-foreground">
 								{rule.content}
 							</p>
 						</details>
