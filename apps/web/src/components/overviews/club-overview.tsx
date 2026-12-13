@@ -30,6 +30,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Link } from "@/i18n/navigation";
 import type { ApiResponse, ClubMembership, EventInvite } from "@/lib/api/api-type-helpers";
+import { withUtmSource } from "@/lib/utm";
 
 interface ClubOverviewProps {
 	club: ApiResponse<"/api/clubs/{id}", "get">;
@@ -289,7 +290,7 @@ export function ClubOverview({
 													return (
 														<Link
 															key={alliance.id}
-															href={alliance.link}
+															href={withUtmSource(alliance.link)}
 															target="_blank"
 															rel="noopener noreferrer"
 															className="group relative flex items-center gap-3 p-2 rounded-md border border-transparent transition-all min-w-0 overflow-hidden hover:border-red-500 hover:bg-muted cursor-pointer pr-8"

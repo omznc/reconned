@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import apiServer from "@/lib/api/api";
+import { withUtmSource } from "@/lib/utm";
 import { InviteActions } from "@/routes/{-$locale}/dashboard/user/invites/-components/invite-actions";
 import { TeamInviteActions } from "@/routes/{-$locale}/dashboard/user/invites/-components/team-invite-actions";
 
@@ -174,7 +175,7 @@ function InvitesPage() {
 										<div className="flex items-center gap-2">
 											<Globe className="h-4 w-4 text-muted-foreground" />
 											<a
-												href={invite.club.website}
+												href={withUtmSource(invite.club.website)}
 												target="_blank"
 												rel="noopener noreferrer"
 												className="text-blue-600 hover:underline"

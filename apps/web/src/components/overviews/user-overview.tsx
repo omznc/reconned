@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import type { ApiResponse } from "@/lib/api/api-type-helpers";
+import { withUtmSource } from "@/lib/utm";
 
 type UserResponse = ApiResponse<"/api/users/{id}", "get">;
 type UserProfileResponse = ApiResponse<"/api/users/{id}/profile", "get">;
@@ -92,7 +93,12 @@ export function UserOverview({ user, reviews }: UserOverviewProps) {
 					<Badge className="md:grow-0 grow flex items-center gap-1">{t("Freelancer")}</Badge>
 				)}
 				{user.website && (
-					<Link href={user.website} target="_blank" rel="noopener noreferrer" className="md:grow-0 grow">
+					<Link
+						href={withUtmSource(user.website)}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="md:grow-0 grow"
+					>
 						<Badge className="flex items-center gap-1 hover:cursor-pointer">
 							<Globe size={16} />
 							{formatWebsiteDisplay(user.website)}
