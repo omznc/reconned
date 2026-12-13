@@ -328,12 +328,20 @@ async function planNewClub(ctx: Ctx, plan: Plan, item: NewClub) {
 	registerClub(ctx, row.id as string, item.name, website, handle);
 }
 
+/**
+ * A random time 2 hours to 20 days before now. The home feed sorts by createdAt, so one shared import
+ * time would show every imported row as posted in the same minute.
+ */
+function spreadStamp(now: Date = new Date()): string {
+	return new Date(now.getTime() - 2 * 3_600_000 - Math.random() * 20 * 86_400_000).toISOString();
+}
+
 /** The columns the admin create route writes. */
 function clubRow(
 	item: NewClub,
 	resolved: CityColumns & { countryId: number | null; website: string | null; handle: string | null },
 ): typeof club.$inferInsert {
-	const now = new Date().toISOString();
+	const now = spreadStamp();
 	return {
 		id: randomUUIDv7(),
 		name: item.name,
@@ -461,7 +469,7 @@ function planEvent(ctx: Ctx, plan: Plan, item: ResearchEvent, fallbackId: string
 /** The columns the POST /events route writes. */
 function eventRow(item: ResearchEvent, clubId: string, window: EventWindow, now: Date): typeof event.$inferInsert {
 	const { description, cost } = eventDescription(item);
-	const stamp = now.toISOString();
+	const stamp = spreadStamp(now);
 	const has = (meal: string) => item.includes?.[meal] === true;
 	return {
 		id: randomUUIDv7(),
