@@ -1,13 +1,18 @@
 import { ChevronDown } from "lucide-react";
 import { useExtracted } from "next-intl";
 import type { ReactNode } from "react";
-import { Children, useId, useState } from "react";
+import { Children, isValidElement, useId, useState } from "react";
 import { AdaptiveSelect } from "@/components/redesign/adaptive-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 /** A longer group shows this many items until the user asks for all. */
 const COLLAPSED_ITEMS = 6;
+
+/** A checked filter stays visible in a collapsed list, so the sidebar never hides an active filter. */
+function isChecked(item: ReturnType<typeof Children.toArray>[number]) {
+	return isValidElement<{ checked?: boolean }>(item) && item.props.checked === true;
+}
 
 interface FilterGroupProps {
 	title: string;
@@ -38,7 +43,7 @@ export function FilterGroup({ title, children, className }: FilterGroupProps) {
 				{title}
 			</summary>
 			<fieldset aria-label={title} className="m-0 mt-3 flex min-w-0 flex-col gap-2 border-0 p-0">
-				{truncate ? items.slice(0, COLLAPSED_ITEMS) : items}
+				{truncate ? items.filter((item, index) => index < COLLAPSED_ITEMS || isChecked(item)) : items}
 				{hidden > 1 ? (
 					<button
 						type="button"

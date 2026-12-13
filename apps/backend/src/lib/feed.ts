@@ -15,7 +15,7 @@ import {
 import { db } from "./db";
 import { isFeatureEnabled } from "./feature-flags";
 import { loadAttendeeCounts, placesLeftOf } from "./people-stats";
-import { publicClubCondition } from "./public-club";
+import { notPlatformClub, publicClubCondition } from "./public-club";
 import { logoTileOf, logoTileResponseSchema } from "./schemas";
 
 const TEXT_CHARS = 400;
@@ -617,6 +617,8 @@ export async function loadFeed(params: { type: FeedType; cursor?: string; limit:
 	const { type, limit } = params;
 	const cursor = decodeCursor(params.cursor);
 	const clubOk = await publicClubCondition();
+	// Cards about a club itself skip the platform club; its games and posts stay.
+	const clubListed = and(clubOk, notPlatformClub());
 	const reviewsOn = (await isFeatureEnabled("REVIEWS")) && tabHas(type, "review");
 	// One extra row per source tells us whether another page exists.
 	const take = limit + 1;
@@ -627,10 +629,10 @@ export async function loadFeed(params: { type: FeedType; cursor?: string; limit:
 		tabHas(type, "post") ? loadPosts(take, cursor, clubOk) : none,
 		reviewsOn ? loadReviews(take, cursor, clubOk) : none,
 		reviewsOn ? loadPlayerReviews(take, cursor) : none,
-		tabHas(type, "club") ? loadNewClubs(take, cursor, clubOk) : none,
-		tabHas(type, "alliance") ? loadAllianceJoins(take, cursor, clubOk) : none,
-		tabHas(type, "claim") ? loadClaims(take, cursor, clubOk) : none,
-		tabHas(type, "members") ? loadNewMembers(take, cursor, clubOk) : none,
+		tabHas(type, "club") ? loadNewClubs(take, cursor, clubListed) : none,
+		tabHas(type, "alliance") ? loadAllianceJoins(take, cursor, clubListed) : none,
+		tabHas(type, "claim") ? loadClaims(take, cursor, clubListed) : none,
+		tabHas(type, "members") ? loadNewMembers(take, cursor, clubListed) : none,
 	]);
 
 	const merged = sources.flat().sort(compareFeed);
