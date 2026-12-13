@@ -6,6 +6,7 @@ import { db } from "../lib/db";
 import { isFeatureEnabled } from "../lib/feature-flags";
 import { FEED_TYPES, feedItemSchema, loadFeed } from "../lib/feed";
 import { logger } from "../lib/posthog";
+import { notPlatformClub } from "../lib/public-club";
 import { redis } from "../lib/redis";
 import { logoTileResponseSchema } from "../lib/schemas";
 
@@ -38,6 +39,7 @@ publicRouter.get(
 			sql`(${club.banned} = false OR ${club.banned} IS NULL)`,
 			sql`${club.latitude} IS NOT NULL`,
 			sql`${club.longitude} IS NOT NULL`,
+			notPlatformClub(),
 		];
 
 		if (onlyVerifiedClubs) {
@@ -142,7 +144,11 @@ publicRouter.get(
 	async () => {
 		const onlyVerifiedClubs = await isFeatureEnabled("ONLY_VERIFIED_CLUBS_VISIBLE");
 
-		const whereConditions = [eq(club.isPrivate, false), or(eq(club.banned, false), sql`${club.banned} IS NULL`)];
+		const whereConditions = [
+			eq(club.isPrivate, false),
+			or(eq(club.banned, false), sql`${club.banned} IS NULL`),
+			notPlatformClub(),
+		];
 
 		if (onlyVerifiedClubs) {
 			whereConditions.push(eq(club.verified, true));
@@ -272,7 +278,11 @@ publicRouter.get(
 		// never reach it.
 		const onlyVerifiedClubs = await isFeatureEnabled("ONLY_VERIFIED_CLUBS_VISIBLE");
 
-		const clubWhere = [eq(club.isPrivate, false), or(eq(club.banned, false), sql`${club.banned} IS NULL`)];
+		const clubWhere = [
+			eq(club.isPrivate, false),
+			or(eq(club.banned, false), sql`${club.banned} IS NULL`),
+			notPlatformClub(),
+		];
 		if (onlyVerifiedClubs) {
 			clubWhere.push(eq(club.verified, true));
 		}
@@ -386,7 +396,11 @@ const notableClub = sql`(${club.verified} = true or exists (select 1 from ${club
  * helper somewhere else.
  */
 async function publicClubConditions() {
-	const conditions = [eq(club.isPrivate, false), or(eq(club.banned, false), sql`${club.banned} IS NULL`)];
+	const conditions = [
+		eq(club.isPrivate, false),
+		or(eq(club.banned, false), sql`${club.banned} IS NULL`),
+		notPlatformClub(),
+	];
 	if (await isFeatureEnabled("ONLY_VERIFIED_CLUBS_VISIBLE")) {
 		conditions.push(eq(club.verified, true));
 	}
@@ -610,7 +624,10 @@ publicRouter.get(
 		}
 
 		// Public figures only: private clubs and users, and events that are private or belong to a private club, are not counted.
-		const [clubCountRow] = await db.select({ value: count() }).from(club).where(eq(club.isPrivate, false));
+		const [clubCountRow] = await db
+			.select({ value: count() })
+			.from(club)
+			.where(and(eq(club.isPrivate, false), notPlatformClub()));
 		const [eventCountRow] = await db
 			.select({ value: count() })
 			.from(event)

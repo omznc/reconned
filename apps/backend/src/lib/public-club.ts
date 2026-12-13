@@ -1,6 +1,18 @@
-import { and, eq, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { club, user } from "../drizzle/schema";
 import { isFeatureEnabled } from "./feature-flags";
+
+/** The platform account hosts external events that have no real club. It is not a club and has no country. */
+export const PLATFORM_CLUB_SLUG = "reconned";
+
+export function isPlatformClub(slug: string | null): boolean {
+	return slug === PLATFORM_CLUB_SLUG;
+}
+
+/** Excludes the platform club. Use it only where clubs are listed or counted, never where event visibility is decided. */
+export function notPlatformClub(): SQL {
+	return or(ne(club.slug, PLATFORM_CLUB_SLUG), isNull(club.slug)) as SQL;
+}
 
 /** Clubs that are not banned and, when the flag is on, verified. Private clubs are not excluded. */
 export async function clubListedCondition(): Promise<SQL | undefined> {

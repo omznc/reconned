@@ -4,6 +4,7 @@ import * as z from "zod";
 import { club, country, event, eventAttendee } from "../drizzle/schema";
 import { db } from "./db";
 import { escapeLike } from "./like";
+import { notPlatformClub } from "./public-club";
 
 export const REGISTRATION_STATES = ["open", "notOpenYet", "closed", "full"] as const;
 export type RegistrationState = (typeof REGISTRATION_STATES)[number];
@@ -226,7 +227,7 @@ export function eventFilterConditions(input: EventFilterInput, now: Date, attend
 		registration: input.registration?.length
 			? inArray(registrationStateSql(attendeeCount, now), input.registration)
 			: undefined,
-		country: input.countryId?.length ? inArray(club.countryId, input.countryId) : undefined,
+		country: input.countryId?.length ? and(inArray(club.countryId, input.countryId), notPlatformClub()) : undefined,
 		rest: [...dateConditions(input, now), ...attributeConditions(input)],
 	};
 }
@@ -333,7 +334,7 @@ export async function buildEventFacets(args: {
 			.innerJoin(club, eq(event.clubId, club.id))
 			.innerJoin(country, eq(club.countryId, country.id))
 			.leftJoin(subquery, eq(event.id, subquery.eventId))
-			.where(and(whereClause, filters.registration, ...filters.rest))
+			.where(and(whereClause, filters.registration, ...filters.rest, notPlatformClub()))
 			.groupBy(club.countryId, country.name)
 			.orderBy(sql`count(*) DESC`, country.name),
 		db

@@ -1,9 +1,10 @@
 import { Router } from "@reconned/router";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import { club, event, user } from "../drizzle/schema";
 import { db } from "../lib/db";
 import { logger } from "../lib/posthog";
+import { notPlatformClub } from "../lib/public-club";
 import { redis } from "../lib/redis";
 import { paginationQuerySchema, paginationResponseSchema } from "../lib/schemas";
 import { runSearch, type SearchOptions, searchItemSchema } from "../lib/search";
@@ -157,7 +158,7 @@ utilsRouter.get(
 					updatedAt: club.updatedAt,
 				})
 				.from(club)
-				.where(eq(club.isPrivate, false)),
+				.where(and(eq(club.isPrivate, false), notPlatformClub())),
 			db
 				.select({
 					id: event.id,

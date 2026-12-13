@@ -39,6 +39,7 @@ import {
 import { isValidLanguage } from "../lib/i18n";
 import { detach, sendEmail } from "../lib/mail";
 import { logger, posthog } from "../lib/posthog";
+import { isPlatformClub } from "../lib/public-club";
 import { baseClubRuleSchema, baseEventSchema, paginationQuerySchema, paginationResponseSchema } from "../lib/schemas";
 import { deleteS3Files, getS3UploadUrl, ownedKeysFromCdnUrls } from "../lib/storage";
 
@@ -222,8 +223,8 @@ eventsRouter.get(
 
 		const events = eventsWithData.map((e) => ({
 			...listItemExtras(e, e.attendeeCount, e.currencyCode, now),
-			city: e.clubCity,
-			countryId: e.clubCountryId,
+			city: isPlatformClub(e.clubSlug) ? null : e.clubCity,
+			countryId: isPlatformClub(e.clubSlug) ? null : e.clubCountryId,
 			id: e.id,
 			name: e.name,
 			description: e.description,
@@ -468,8 +469,8 @@ eventsRouter.get(
 		return response.json({
 			events: eventsWithDetails.map((e) => ({
 				...listItemExtras(e, attendeeCounts.get(e.id) ?? 0, e.currencyCode, now),
-				city: e.clubCity,
-				countryId: e.clubCountryId,
+				city: isPlatformClub(e.clubSlug) ? null : e.clubCity,
+				countryId: isPlatformClub(e.clubSlug) ? null : e.clubCountryId,
 				id: e.id,
 				name: e.name,
 				description: e.description,

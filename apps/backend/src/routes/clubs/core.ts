@@ -28,6 +28,7 @@ import {
 import { db } from "../../lib/db";
 import { isFeatureEnabled } from "../../lib/feature-flags";
 import { logger } from "../../lib/posthog";
+import { notPlatformClub } from "../../lib/public-club";
 import {
 	httpsUrl,
 	logoTileOf,
@@ -141,7 +142,7 @@ async function validateSlug(slug: string, excludeClubId?: string): Promise<boole
 
 /** Who may see which clubs: the verified-only flag, search, and private clubs for members only. */
 async function visibleClubConditions(context: { isAdmin?: boolean; user?: { id: string } | null }, search: string) {
-	const conditions: SQL[] = [];
+	const conditions: SQL[] = [notPlatformClub()];
 	const isAdmin = context.isAdmin;
 	const requestingUserId = context.user?.id;
 
