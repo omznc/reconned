@@ -399,8 +399,7 @@ function planClubUpdate(ctx: Ctx, plan: Plan, item: ClubUpdate) {
 type EventWindow = { start: Date; end: Date; open: Date; close: Date };
 
 /**
- * Registration rule: opens at the researched date, else when the import runs; closes at the researched
- * date, else at dateStart. A date-only start is 09:00 local, a date-only end is 18:00 local, and an end
+ * Registration on RECONNED is closed at import (see below). A date-only start is 09:00 local, a date-only end is 18:00 local, and an end
  * that is not after the start becomes start + 4 h. The route needs open < close <= end.
  */
 function eventWindow(item: ResearchEvent, now: Date): EventWindow | string {
@@ -410,12 +409,9 @@ function eventWindow(item: ResearchEvent, now: Date): EventWindow | string {
 	if (start.getTime() < MIN_EVENT_START) return `starts ${item.dateStart}, before 2026-12-14`;
 	let end = item.dateEnd ? instant(item.dateEnd, "18:00", timeZone) : new Date(Number.NaN);
 	if (!(end.getTime() > start.getTime())) end = new Date(start.getTime() + 4 * 3_600_000);
-	const open = item.registrationOpens ? instant(item.registrationOpens, "00:00", timeZone) : now;
-	let close = item.registrationCloses ? instant(item.registrationCloses, "23:59", timeZone) : start;
-	if (close.getTime() > end.getTime()) close = start;
-	if (!(close.getTime() > open.getTime()))
-		return `registration window is empty (open ${open.toISOString()}, close ${close.toISOString()})`;
-	return { start, end, open, close };
+	// An unclaimed club has no manager to approve registrations, so the window is closed at import.
+	// People register through the organizer's link in the description; a club that claims the event can reopen it.
+	return { start, end, open: new Date(now.getTime() - 60_000), close: now };
 }
 
 function eventDescription(item: ResearchEvent): { description: string; cost: number } {
