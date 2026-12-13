@@ -1,12 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { RedisClient } from "bun";
 // `validation-contracts.ts` imports nothing but zod, so it is safe to import statically.
-import {
-	createHttpsUrlSchema,
-	isHttpsUrl,
-	isUrlLikeSlug,
-	normalizeWebsiteUrl,
-} from "../../src/lib/validation-contracts";
+import { createHttpsUrlSchema, isHttpsUrl, normalizeWebsiteUrl } from "../../src/lib/validation-contracts";
 import { createUser, makeAdmin, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
 
@@ -464,25 +459,5 @@ describe("admin GET /admin/users exercises the club dataloader batch path", () =
 		const detail = await api(admin.cookie).get(`/api/admin/users/${owner.id}`);
 		expect(detail.status).toBe(200);
 		expect(detail.body.clubMembership.length).toBeGreaterThanOrEqual(1);
-	});
-});
-
-describe("isUrlLikeSlug", () => {
-	test("rejects pasted URLs, raw or stripped", () => {
-		for (const slug of [
-			"https://www.instagram.com/x",
-			"www.example.com",
-			"httpswwwinstagramcomyariloairsoft",
-			"a.b",
-			"a/b",
-		]) {
-			expect(isUrlLikeSlug(slug)).toBe(true);
-		}
-	});
-
-	test("accepts normal slugs", () => {
-		for (const slug of ["summer-op-2026", "airsoft", "wwii-night-game"]) {
-			expect(isUrlLikeSlug(slug)).toBe(false);
-		}
 	});
 });

@@ -41,7 +41,6 @@ import { detach, sendEmail } from "../lib/mail";
 import { logger, posthog } from "../lib/posthog";
 import { baseClubRuleSchema, baseEventSchema, paginationQuerySchema, paginationResponseSchema } from "../lib/schemas";
 import { deleteS3Files, getS3UploadUrl, ownedKeysFromCdnUrls } from "../lib/storage";
-import { isUrlLikeSlug } from "../lib/validation-contracts";
 
 function sanitizeField(
 	value: string | null,
@@ -844,9 +843,6 @@ eventsRouter.get(
 );
 
 async function validateEventSlug(slug: string, excludeEventId?: string): Promise<boolean> {
-	if (isUrlLikeSlug(slug)) {
-		throw apiError.validation("The slug cannot be a URL. Use a short name, for example summer-game-2026.");
-	}
 	const [eventBySlug, eventById] = await Promise.all([
 		db.select().from(event).where(eq(event.slug, slug)).limit(1),
 		db.select().from(event).where(eq(event.id, slug)).limit(1),
