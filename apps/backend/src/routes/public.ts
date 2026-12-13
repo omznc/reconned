@@ -1,7 +1,7 @@
 import { Router } from "@reconned/router";
 import { and, count, eq, exists, ilike, or, type SQL, sql } from "drizzle-orm";
 import * as z from "zod";
-import { city, club, clubAlliance, clubMembership, event, featureFlag, user } from "../drizzle/schema";
+import { city, club, clubAlliance, clubMembership, country, event, featureFlag, user } from "../drizzle/schema";
 import { db } from "../lib/db";
 import { isFeatureEnabled } from "../lib/feature-flags";
 import { FEED_TYPES, feedItemSchema, loadFeed } from "../lib/feed";
@@ -492,6 +492,14 @@ publicRouter.get(
 			.where(and(eq(club.citySlug, citySlug), ...clubConditions))
 			.orderBy(club.name);
 
+		// The city row owns the country: a club's own countryId is optional and can disagree with its city.
+		const [cityCountry] = await db
+			.select({ name: country.name, translations: country.translations })
+			.from(city)
+			.innerJoin(country, eq(city.countryId, country.id))
+			.where(eq(city.slug, citySlug))
+			.limit(1);
+
 		// Events inherit their city from the club running them: an event has no city
 		// of its own, and the club's is the one a visitor searched for.
 		const events = await db
@@ -514,6 +522,12 @@ publicRouter.get(
 			{
 				city: clubs[0]?.city ?? null,
 				citySlug,
+				country: cityCountry
+					? {
+							name: cityCountry.name,
+							translations: (cityCountry.translations as Record<string, string> | null) ?? null,
+						}
+					: null,
 				clubs: clubs.map(({ city: _city, memberCount, ...rest }) => ({
 					...rest,
 					_count: { members: Number(memberCount) },
@@ -535,6 +549,9 @@ publicRouter.get(
 				200: z.object({
 					city: z.string().nullable(),
 					citySlug: z.string(),
+					country: z
+						.object({ name: z.string(), translations: z.record(z.string(), z.string()).nullable() })
+						.nullable(),
 					clubs: z.array(
 						z.object({
 							id: z.string(),

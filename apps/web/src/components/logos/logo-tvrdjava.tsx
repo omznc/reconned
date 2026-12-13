@@ -1,9 +1,16 @@
 import type { SVGProps } from "react";
 
 export const LogoTvrdjava = (props: SVGProps<SVGSVGElement>) => (
-	<svg xmlns="http://www.w3.org/2000/svg" width={960} height={960} fill="none" viewBox="0 0 960 960" {...props}>
-		<title>Logo</title>
-
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width={960}
+		height={960}
+		fill="none"
+		viewBox="0 0 960 960"
+		role="img"
+		aria-label="Logo"
+		{...props}
+	>
 		<path
 			fill="#10110F"
 			fillRule="evenodd"

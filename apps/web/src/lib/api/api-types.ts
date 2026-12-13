@@ -23374,6 +23374,12 @@ export interface operations {
 					"application/json": {
 						city: string | null;
 						citySlug: string;
+						country: {
+							name: string;
+							translations: {
+								[key: string]: string;
+							} | null;
+						} | null;
 						clubs: {
 							id: string;
 							slug: string | null;
