@@ -169,8 +169,14 @@ function instant(value: string, defaultTime: string, timeZone: string): Date {
 
 type Db = ReturnType<typeof drizzle>;
 type ClubRow = typeof club.$inferSelect;
-type CityRow = { id: number; name: string; slug: string };
-type CityColumns = { cityId: number | null; city: string | null; citySlug: string | null };
+type CityRow = { id: number; name: string; slug: string; latitude: string | null; longitude: string | null };
+type CityColumns = {
+	cityId: number | null;
+	city: string | null;
+	citySlug: string | null;
+	cityLat: number | null;
+	cityLng: number | null;
+};
 
 type PlanClub = { id: string; row: typeof club.$inferInsert; sources: Source[]; confidence: string; active: boolean };
 type PlanUpdate = { id: string; name: string; set: Record<string, string>; sources: Source[] };
@@ -245,7 +251,7 @@ async function citiesOf(ctx: Ctx, countryId: number): Promise<Map<string, CityRo
 	const cached = ctx.cityCache.get(countryId);
 	if (cached) return cached;
 	const rows = await ctx.db
-		.select({ id: city.id, name: city.name, slug: city.slug })
+		.select({ id: city.id, name: city.name, slug: city.slug, latitude: city.latitude, longitude: city.longitude })
 		.from(city)
 		.where(and(eq(city.countryId, countryId), eq(city.enabled, true)));
 	const index = new Map<string, CityRow[]>();
@@ -263,11 +269,18 @@ async function resolveCity(
 	countryId: number | null,
 	warnings: string[],
 ): Promise<CityColumns> {
-	const none = { cityId: null, city: null, citySlug: null };
+	const none = { cityId: null, city: null, citySlug: null, cityLat: null, cityLng: null };
 	if (!item.city || countryId === null) return none;
 	const found = (await citiesOf(ctx, countryId)).get(cityKey(item.city)) ?? [];
 	const [only] = found;
-	if (found.length === 1 && only) return { cityId: only.id, city: only.name, citySlug: only.slug };
+	if (found.length === 1 && only)
+		return {
+			cityId: only.id,
+			city: only.name,
+			citySlug: only.slug,
+			cityLat: only.latitude === null ? null : Number(only.latitude),
+			cityLng: only.longitude === null ? null : Number(only.longitude),
+		};
 	warnings.push(
 		`${item.name}: city "${item.city}" ${found.length ? "is ambiguous" : "not in City table"}, kept as location text`,
 	);
@@ -350,8 +363,12 @@ function clubRow(
 		cityId: resolved.cityId,
 		city: resolved.city,
 		citySlug: resolved.citySlug,
-		latitude: item.latitude ?? null,
-		longitude: item.longitude ?? null,
+		// The map shows only clubs with coordinates. With none researched, use the city centre with up to
+		// about 1 km of offset, so that clubs in one city do not cover each other.
+		latitude:
+			item.latitude ?? (resolved.cityLat === null ? null : resolved.cityLat + (Math.random() - 0.5) * 0.018),
+		longitude:
+			item.longitude ?? (resolved.cityLng === null ? null : resolved.cityLng + (Math.random() - 0.5) * 0.025),
 		description: item.description || null,
 		slug: null, // the app has no server-side slug generator; owners pick a slug, URLs work by id
 		dateFounded: item.foundedYear ? `${item.foundedYear}-01-01T00:00:00.000Z` : null,
