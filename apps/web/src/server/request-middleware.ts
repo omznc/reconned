@@ -32,8 +32,12 @@ const LEGACY_PREFIXES: Record<string, string> = { u: "users", e: "events", c: "c
 const LEGACY_PATH = new RegExp(`^(?:/(${routing.locales.join("|")}))?/([uec])(/.*)?$`);
 const SIGN_IN_PATH = new RegExp(`^(?:/(${routing.locales.join("|")}))?/sign-in$`);
 
+/**
+ * The Location is relative. `url` comes from the internal request (plain http behind the proxy),
+ * so an absolute Location would downgrade the scheme.
+ */
 export function redirectTo(url: URL, status: 307 | 308): Response {
-	return new Response(null, { status, headers: { location: url.toString() } });
+	return new Response(null, { status, headers: { location: `${url.pathname}${url.search}` } });
 }
 
 function readCookie(request: Request, name: string): string | undefined {
@@ -173,7 +177,8 @@ function localeRedirect(url: URL, prefixLocale: Locale | null | undefined, local
 	if (prefixLocale === routing.defaultLocale) {
 		const target = new URL(url);
 		target.pathname = url.pathname.slice(prefixLocale.length + 1) || "/";
-		return redirectTo(target, 307);
+		// Permanent: the unprefixed path is the canonical URL of the default locale.
+		return redirectTo(target, 308);
 	}
 	if (!prefixLocale && locale !== routing.defaultLocale) {
 		const target = new URL(url);
