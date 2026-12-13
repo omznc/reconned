@@ -3,6 +3,7 @@ import * as z from "zod";
 import { club, event, review } from "../drizzle/schema";
 import { db } from "./db";
 import { isFeatureEnabled } from "./feature-flags";
+import { notPlatformClub } from "./public-club";
 
 /** A club someone actually runs: it has an owner. Directory entries do not. */
 export const CLAIMED = sql`EXISTS (
@@ -167,7 +168,7 @@ export interface ClubTotals {
 
 /** Header numbers for public clubs only, whatever the viewer or the active filters. */
 export async function getPublicClubTotals(): Promise<ClubTotals> {
-	const conditions = [eq(club.isPrivate, false)];
+	const conditions = [eq(club.isPrivate, false), notPlatformClub()];
 	if (await isFeatureEnabled("ONLY_VERIFIED_CLUBS_VISIBLE")) {
 		conditions.push(eq(club.verified, true));
 	}

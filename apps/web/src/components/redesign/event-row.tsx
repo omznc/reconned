@@ -1,4 +1,4 @@
-import { ChevronRight, Clock, MapPin, UserPlus } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock, MapPin, UserPlus } from "lucide-react";
 import { useExtracted, useLocale } from "next-intl";
 import { ClubAvatar } from "@/components/identity/club-avatar";
 import { Image } from "@/components/image";
@@ -94,7 +94,11 @@ function DateTile({ start, className }: { start: string | Date; className?: stri
 function Poster({ image, time }: { image?: string | null; time: string }) {
 	return (
 		<div className="relative hidden h-28 w-[168px] shrink-0 self-start overflow-hidden rounded-xl bg-muted @min-[640px]/row:block">
-			{image ? <Image src={image} alt="" fill={true} sizes="168px" className="object-cover" /> : null}
+			{image ? (
+				<Image src={image} alt="" fill={true} sizes="168px" className="object-cover" />
+			) : (
+				<CalendarDays aria-hidden={true} className="absolute inset-0 m-auto size-10 text-muted-foreground/50" />
+			)}
 			<span className="absolute bottom-2 left-2 rounded-full bg-background px-2.5 py-1 text-xs font-semibold tabular-nums">
 				{time}
 			</span>

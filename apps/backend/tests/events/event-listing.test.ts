@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { registrationStateOf, sarajevoMidnight, weekendRange } from "../../src/lib/event-listing";
 import { createUser, type TestUser, testDb } from "../helpers/auth";
 import { api } from "../helpers/client";
@@ -610,5 +610,53 @@ describe("upcoming events and club events carry the same list fields", () => {
 			price: 15,
 		});
 		expect(typeof clubEvents.body.events[0].currency).toBe("string");
+	});
+});
+
+describe("platform club", () => {
+	const token = `plat${crypto.randomUUID().slice(0, 8)}`;
+	let clubId = "";
+	let countryId = 0;
+	let originalSlug: string | null = null;
+
+	beforeAll(async () => {
+		const owner = await createUser();
+		countryId = (await api(owner.cookie).get("/api/countries")).body[0].id;
+		const created = await api(owner.cookie).post("/api/clubs", { name: `${token} club`, countryId, location: "X" });
+		expect(created.status).toBe(200);
+		clubId = created.body.club.id;
+		originalSlug = created.body.club.slug;
+		await testDb.unsafe(`UPDATE "Club" SET "slug" = 'reconned' WHERE "id" = $1`, [clubId]);
+		const ev = await api(owner.cookie).post("/api/events", {
+			clubId,
+			name: `${token} event`,
+			description: "Platform event",
+			costPerPerson: 0,
+			location: "Sarajevo",
+			dateStart: new Date(Date.now() + 7 * DAY_MS).toISOString(),
+			dateEnd: new Date(Date.now() + 8 * DAY_MS).toISOString(),
+			dateRegistrationsOpen: new Date(Date.now() - DAY_MS).toISOString(),
+			dateRegistrationsClose: new Date(Date.now() + 6 * DAY_MS).toISOString(),
+			allowFreelancers: true,
+		});
+		expect(ev.status).toBe(200);
+	});
+
+	afterAll(async () => {
+		await testDb.unsafe(`UPDATE "Club" SET "slug" = $1 WHERE "id" = $2`, [originalSlug ?? `${token}-club`, clubId]);
+	});
+
+	test("its event is listed with no country, and no country filter or facet matches it", async () => {
+		const all = await api().get(`/api/events?search=${token}&facets=true`);
+		expect(all.body.events.length).toBe(1);
+		expect(all.body.events[0].countryId).toBeNull();
+		expect(all.body.facets.country).toEqual([]);
+		const filtered = await api().get(`/api/events?search=${token}&countryId=${countryId}`);
+		expect(filtered.body.events.length).toBe(0);
+	});
+
+	test("the club is not listed", async () => {
+		const clubs = await api().get(`/api/clubs?search=${token}`);
+		expect(clubs.body.clubs.length).toBe(0);
 	});
 });

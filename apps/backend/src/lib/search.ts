@@ -14,7 +14,7 @@ import {
 	ratingSchema,
 	userClubSchema,
 } from "./people-stats";
-import { clubListedCondition, publicClubCondition, userNotBanned } from "./public-club";
+import { clubListedCondition, notPlatformClub, publicClubCondition, userNotBanned } from "./public-club";
 import { baseEventSchema, logoTileOf, logoTileResponseSchema } from "./schemas";
 
 /** Enough for the two clamped lines a result card shows. */
@@ -102,6 +102,7 @@ export async function searchClubs(o: SearchOptions, withItems: boolean): Promise
 	const { contains, prefix } = patterns(search);
 	const where = and2([
 		await publicClubCondition(),
+		notPlatformClub(),
 		search ? or(ilike(club.name, contains), ilike(club.location, contains)) : undefined,
 		o.countryId === undefined ? undefined : eq(club.countryId, o.countryId),
 		o.verifiedOnly ? eq(club.verified, true) : undefined,
@@ -277,7 +278,7 @@ export async function searchEvents(o: SearchOptions, withItems: boolean): Promis
 		search ? or(ilike(event.name, contains), ilike(event.location, contains)) : undefined,
 		await eventVisibility(o.viewer),
 		await clubListedCondition(),
-		o.countryId === undefined ? undefined : eq(club.countryId, o.countryId),
+		o.countryId === undefined ? undefined : and(eq(club.countryId, o.countryId), notPlatformClub()),
 		o.upcomingOnly ? sql`${event.dateStart} >= NOW()` : undefined,
 		o.registrationOpen
 			? sql`${event.dateRegistrationsOpen} <= NOW() AND ${event.dateRegistrationsClose} >= NOW()`
