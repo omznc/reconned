@@ -13,13 +13,14 @@ export function Loader(props: { size?: number }) {
 				viewBox="681 0 301 301"
 				fill="none"
 				xmlns="http://www.w3.org/2000/svg"
+				role="img"
+				aria-label="Loading..."
 				style={{
 					animation: "spin 1.5s ease-in-out infinite",
 					transform: "translateZ(0)",
 					willChange: "transform",
 				}}
 			>
-				<title>Loading...</title>
 				<g>
 					<path
 						fillRule="evenodd"
