@@ -1,7 +1,7 @@
 import { Router } from "@reconned/router";
 import { and, count, eq, exists, ilike, or, type SQL, sql } from "drizzle-orm";
 import * as z from "zod";
-import { city, club, clubAlliance, clubMembership, event, featureFlag, user } from "../drizzle/schema";
+import { city, club, clubAlliance, clubMembership, country, event, featureFlag, user } from "../drizzle/schema";
 import { db } from "../lib/db";
 import { isFeatureEnabled } from "../lib/feature-flags";
 import { FEED_TYPES, feedItemSchema, loadFeed } from "../lib/feed";
@@ -479,6 +479,8 @@ publicRouter.get(
 				description: club.description,
 				location: club.location,
 				city: club.city,
+				countryName: country.name,
+				countryTranslations: country.translations,
 				logo: club.logo,
 				logoTile: club.logoTile,
 				latitude: club.latitude,
@@ -489,6 +491,7 @@ publicRouter.get(
 			})
 			.from(club)
 			.leftJoin(memberCountSubquery, eq(club.id, memberCountSubquery.clubId))
+			.leftJoin(country, eq(club.countryId, country.id))
 			.where(and(eq(club.citySlug, citySlug), ...clubConditions))
 			.orderBy(club.name);
 
@@ -514,10 +517,18 @@ publicRouter.get(
 			{
 				city: clubs[0]?.city ?? null,
 				citySlug,
-				clubs: clubs.map(({ city: _city, memberCount, ...rest }) => ({
-					...rest,
-					_count: { members: Number(memberCount) },
-				})),
+				country: clubs[0]?.countryName
+					? {
+							name: clubs[0].countryName,
+							translations: (clubs[0].countryTranslations as Record<string, string> | null) ?? null,
+						}
+					: null,
+				clubs: clubs.map(
+					({ city: _city, countryName: _cn, countryTranslations: _ct, memberCount, ...rest }) => ({
+						...rest,
+						_count: { members: Number(memberCount) },
+					}),
+				),
 				events,
 			},
 			"public, max-age=3600, stale-while-revalidate=86400",
@@ -535,6 +546,9 @@ publicRouter.get(
 				200: z.object({
 					city: z.string().nullable(),
 					citySlug: z.string(),
+					country: z
+						.object({ name: z.string(), translations: z.record(z.string(), z.string()).nullable() })
+						.nullable(),
 					clubs: z.array(
 						z.object({
 							id: z.string(),

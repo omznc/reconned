@@ -30,6 +30,8 @@ export async function buildCitySeo(data: City, citySlug: string, locale: string)
 	const t = await getExtracted({ locale });
 	const baseUrl = env.NEXT_PUBLIC_WEB_URL || "";
 	const cityName = data.city;
+	// `country` can be missing in a response cached before the field existed.
+	const countryName = data.country?.translations?.[locale] ?? data.country?.name;
 	const path = `/clubs/city/${citySlug}`;
 	const pageUrl = constructCanonicalUrl(baseUrl, path, locale);
 
@@ -78,7 +80,9 @@ export async function buildCitySeo(data: City, citySlug: string, locale: string)
 	});
 
 	return {
-		title: t("Airsoft clubs in {city} - RECONNED", { city: cityName }),
+		title: countryName
+			? t("Airsoft clubs in {city}, {country} - RECONNED", { city: cityName, country: countryName })
+			: t("Airsoft clubs in {city} - RECONNED", { city: cityName }),
 		description: t(
 			"{count, plural, one {# airsoft club} other {# airsoft clubs}} in {city}. See who plays nearby, which events they run, and how to join.",
 			{ city: cityName, count: data.clubs.length },
