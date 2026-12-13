@@ -10,8 +10,18 @@ import { fetchClubReviews } from "@/lib/server/club-page";
 const getClubFn = createServerFn({ method: "GET" })
 	.validator(z.object({ clubId: z.string() }))
 	.handler(async ({ data }) => {
-		const { data: club } = await apiServer.GET("/api/clubs/{id}", { params: { path: { id: data.clubId } } });
-		return club ? { club, reviews: await fetchClubReviews(data.clubId) } : null;
+		const path = { id: data.clubId };
+		const { data: club } = await apiServer.GET("/api/clubs/{id}", { params: { path } });
+		if (!club) {
+			return null;
+		}
+		const [reviews, instagram] = await Promise.all([
+			fetchClubReviews(data.clubId),
+			club.instagramConnected
+				? apiServer.GET("/api/clubs/{id}/instagram/media", { params: { path, query: { limit: 20 } } })
+				: null,
+		]);
+		return { club, reviews, instagramData: instagram?.data ?? undefined };
 	});
 
 export const Route = createFileRoute("/{-$locale}/dashboard/$clubId/club/")({
@@ -28,7 +38,7 @@ export const Route = createFileRoute("/{-$locale}/dashboard/$clubId/club/")({
 });
 
 function ClubPage() {
-	const { club, reviews } = Route.useLoaderData();
+	const { club, reviews, instagramData } = Route.useLoaderData();
 	const { access } = Route.useRouteContext();
 
 	return (
@@ -38,6 +48,7 @@ function ClubPage() {
 			isMember={access.isMember}
 			currentUserMembership={access.membership}
 			reviews={reviews}
+			instagramData={instagramData}
 		/>
 	);
 }
