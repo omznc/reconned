@@ -199,7 +199,7 @@ export function ListingShell({
 				{viewToggle}
 			</div>
 			<div className="flex items-start gap-6">
-				<aside className="sticky top-6 hidden w-[268px] shrink-0 overflow-hidden rounded-lg border bg-card @min-[821px]:block">
+				<aside className="sticky top-[84px] hidden max-h-[calc(100dvh-100px)] w-[268px] shrink-0 overflow-y-auto overscroll-contain rounded-lg border bg-card @min-[821px]:block">
 					<FiltersPanel filters={filters} onReset={onResetFilters} />
 				</aside>
 				<div className="flex min-w-0 flex-1 flex-col gap-3">

@@ -1,8 +1,13 @@
+import { ChevronDown } from "lucide-react";
+import { useExtracted } from "next-intl";
 import type { ReactNode } from "react";
-import { useId } from "react";
+import { Children, useId, useState } from "react";
 import { AdaptiveSelect } from "@/components/redesign/adaptive-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+
+/** A longer group shows this many items until the user asks for all. */
+const COLLAPSED_ITEMS = 6;
 
 interface FilterGroupProps {
 	title: string;
@@ -10,13 +15,41 @@ interface FilterGroupProps {
 	className?: string;
 }
 
-/** A titled group of filter controls. */
+/** A titled group of filter controls. It collapses, and a long list shows only its first items. */
 export function FilterGroup({ title, children, className }: FilterGroupProps) {
+	const t = useExtracted();
+	const [showAll, setShowAll] = useState(false);
+	const items = Children.toArray(children);
+	const hidden = items.length - COLLAPSED_ITEMS;
+	// One spare item is not worth a button.
+	const truncate = hidden > 1 && !showAll;
+
+	if (items.length === 0) {
+		return null;
+	}
+
 	return (
-		<fieldset className={cn("m-0 flex min-w-0 flex-col gap-2 border-0 p-0", className)}>
-			<legend className="mb-2 p-0 text-[13px] font-medium">{title}</legend>
-			{children}
-		</fieldset>
+		<details open={true} className={cn("group/filter min-w-0", className)}>
+			<summary className="flex cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden">
+				<ChevronDown
+					aria-hidden={true}
+					className="size-3.5 -rotate-90 text-muted-foreground transition-transform group-open/filter:rotate-0 motion-reduce:transition-none"
+				/>
+				{title}
+			</summary>
+			<fieldset aria-label={title} className="m-0 mt-3 flex min-w-0 flex-col gap-2 border-0 p-0">
+				{truncate ? items.slice(0, COLLAPSED_ITEMS) : items}
+				{hidden > 1 ? (
+					<button
+						type="button"
+						onClick={() => setShowAll((value) => !value)}
+						className="self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+					>
+						{showAll ? t("Show less") : t("Show all ({count})", { count: String(items.length) })}
+					</button>
+				) : null}
+			</fieldset>
+		</details>
 	);
 }
 
