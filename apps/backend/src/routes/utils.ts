@@ -7,6 +7,7 @@ import { logger } from "../lib/posthog";
 import { redis } from "../lib/redis";
 import { paginationQuerySchema, paginationResponseSchema } from "../lib/schemas";
 import { runSearch, type SearchOptions, searchItemSchema } from "../lib/search";
+import { isUrlLikeSlug } from "../lib/validation-contracts";
 
 const utilsRouter = new Router();
 
@@ -98,6 +99,9 @@ utilsRouter.post(
 				});
 			}
 			case "event": {
+				if (isUrlLikeSlug(body.slug)) {
+					return response.json({ available: false });
+				}
 				const [eventBySlug, eventById] = await Promise.all([
 					db.select().from(event).where(eq(event.slug, body.slug)).limit(1),
 					db.select().from(event).where(eq(event.id, body.slug)).limit(1),

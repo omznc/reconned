@@ -100,3 +100,11 @@ export function createHttpsUrlSchema(messages: HttpsUrlMessages = DEFAULT_HTTPS_
 
 /** The backend's website-URL schema. Empty strings pass, so pair with `.optional()` where needed. */
 export const httpsUrl = createHttpsUrlSchema();
+
+/**
+ * True when a slug is a pasted URL. The web slug input strips `:`, `/` and `.`, so a pasted
+ * `https://www.instagram.com/x` arrives as `httpswwwinstagramcomx`: test the prefix, not the punctuation.
+ */
+export function isUrlLikeSlug(slug: string): boolean {
+	return /^(https?|www)|[:/.]/i.test(slug.trim());
+}
