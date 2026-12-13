@@ -1,16 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { Eye, Pencil } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted, useLocale } from "next-intl";
 import * as z from "zod";
 import { ErrorPage } from "@/components/error-page";
 import { LoadingPage } from "@/components/loading-page";
 import { NotFoundPage } from "@/components/not-found-page";
 import { UserOverview } from "@/components/overviews/user-overview";
+import { formatDate } from "@/components/redesign/format-event-date";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import apiServer from "@/lib/api/api";
+import { feePeriodLabel } from "@/lib/fee-period";
 import { fetchUserReviews } from "@/lib/server/user-page";
 
 const getUserFn = createServerFn({ method: "GET" })
@@ -22,7 +24,12 @@ const getUserFn = createServerFn({ method: "GET" })
 		if (error || !userFromDb) {
 			return null;
 		}
-		return { user: userFromDb, reviews: await fetchUserReviews(data.userId) };
+		const { data: feePayments } = await apiServer.GET("/api/users/me/fee-payments");
+		return {
+			user: userFromDb,
+			reviews: await fetchUserReviews(data.userId),
+			payments: feePayments?.payments ?? [],
+		};
 	});
 
 export const Route = createFileRoute("/{-$locale}/dashboard/user/")({
@@ -34,6 +41,7 @@ export const Route = createFileRoute("/{-$locale}/dashboard/user/")({
 
 function UserPage() {
 	const t = useExtracted();
+	const locale = useLocale();
 	const page = Route.useLoaderData();
 	const { user } = Route.useRouteContext();
 
@@ -66,6 +74,27 @@ function UserPage() {
 				</div>
 			</Alert>
 			<UserOverview user={page.user} reviews={page.reviews} />
+			{page.payments.length > 0 && (
+				<section className="space-y-2">
+					<h3 className="text-lg font-semibold">{t("Membership payments")}</h3>
+					<ul className="divide-y rounded-md border">
+						{page.payments.map((payment) => (
+							<li key={payment.id} className="flex items-center justify-between gap-2 p-3 text-sm">
+								<div>
+									<div className="font-medium">{payment.club.name}</div>
+									<div className="text-muted-foreground">
+										{feePeriodLabel(payment.periodStart, payment.periodEnd)}
+									</div>
+								</div>
+								<div className="text-right">
+									<div className="font-medium">{payment.amount.toFixed(2)} KM</div>
+									<div className="text-muted-foreground">{formatDate(payment.paidAt, locale)}</div>
+								</div>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
 		</>
 	);
 }

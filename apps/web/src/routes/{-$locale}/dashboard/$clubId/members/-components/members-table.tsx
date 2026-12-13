@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Calendar, LogOut, UserCircle, UserMinus } from "lucide-react";
+import { Archive, ArchiveRestore, Calendar, LogOut, UserCircle, UserMinus, Wallet } from "lucide-react";
 import { useExtracted, useLocale } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import apiClient from "@/lib/api/api.client";
 import type { ApiResponse } from "@/lib/api/api-type-helpers";
 import { MemberArchiveForm } from "@/routes/{-$locale}/dashboard/$clubId/members/-components/member-archive.form";
 import { MembershipExtensionForm } from "@/routes/{-$locale}/dashboard/$clubId/members/-components/membership-extension.form";
+import { MembershipPaymentForm } from "@/routes/{-$locale}/dashboard/$clubId/members/-components/membership-payment.form";
 
 type ClubMember = ApiResponse<"/api/clubs/{id}/members", "get">["members"][number];
 
@@ -34,6 +35,8 @@ export function MembersTable(props: MembersTableProps) {
 	const router = useRouter();
 
 	const [membershipToExtend, setMembershipToExtend] = useState<ClubMember | null>(null);
+	const [membershipToPay, setMembershipToPay] = useState<ClubMember | null>(null);
+	const isManagerRole = props.currentUserRole === "CLUB_OWNER" || props.currentUserRole === "MANAGER";
 	const [membershipToArchive, setMembershipToArchive] = useState<{
 		id: string;
 		clubId: string;
@@ -341,6 +344,10 @@ export function MembersTable(props: MembersTableProps) {
 											<Calendar className="size-4" />
 											{t("Extend")}
 										</DropdownMenuItem>,
+										<DropdownMenuItem key="pay" onClick={() => setMembershipToPay(row)}>
+											<Wallet className="size-4" />
+											{t("Record payment")}
+										</DropdownMenuItem>,
 									);
 								}
 
@@ -371,6 +378,18 @@ export function MembersTable(props: MembersTableProps) {
 							{ label: t("All"), value: "ALL" },
 						],
 					},
+					...(isManagerRole
+						? [
+								{
+									key: "unpaid",
+									label: t("Filter by payment"),
+									options: [
+										{ label: t("All members"), value: "all" },
+										{ label: t("Unpaid only"), value: "yes" },
+									],
+								},
+							]
+						: []),
 				]}
 			/>
 
@@ -382,6 +401,23 @@ export function MembersTable(props: MembersTableProps) {
 					onOpenChange={(isOpen) => {
 						if (!isOpen) {
 							setMembershipToArchive(null);
+						}
+					}}
+				/>
+			)}
+
+			{membershipToPay && (
+				<MembershipPaymentForm
+					clubId={membershipToPay.clubId}
+					membership={{
+						id: membershipToPay.id,
+						userName: membershipToPay.userName,
+						endDate: membershipToPay.endDate,
+					}}
+					open={true}
+					onOpenChange={(isOpen) => {
+						if (!isOpen) {
+							setMembershipToPay(null);
 						}
 					}}
 				/>

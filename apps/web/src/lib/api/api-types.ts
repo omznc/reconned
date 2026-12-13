@@ -2455,6 +2455,154 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	"/clubs/{id}/fee-plans": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get club fee plans
+		 * @description Get the membership fee plans of a club
+		 */
+		get: operations["clubsidfeePlansGet"];
+		put?: never;
+		/**
+		 * Create club fee plan
+		 * @description Create a membership fee plan for a club
+		 */
+		post: operations["clubsidfeePlansPost"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/clubs/{id}/fee-plans/{planId}": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Update club fee plan
+		 * @description Update a membership fee plan of a club
+		 */
+		put: operations["clubsidfeePlansplanIdPut"];
+		post?: never;
+		/**
+		 * Delete club fee plan
+		 * @description Delete a membership fee plan. Payments that used the plan stay.
+		 */
+		delete: operations["clubsidfeePlansplanIdDelete"];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/clubs/{id}/members/{memberId}/payments": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Record membership payment
+		 * @description Record a fee payment for a member and extend the membership to the end of the paid period
+		 */
+		post: operations["clubsidmembersmemberIdpaymentsPost"];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/clubs/{id}/fee-payments/{paymentId}": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Delete membership payment
+		 * @description Delete a fee payment and restore the membership end date that it changed
+		 */
+		delete: operations["clubsidfeePaymentspaymentIdDelete"];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/clubs/{id}/fee-payments": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get club fee payments
+		 * @description Get the fee payments of a club for one calendar year, newest first
+		 */
+		get: operations["clubsidfeePaymentsGet"];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/users/me/fee-payments": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get my fee payments
+		 * @description Get the membership fee payments of the signed-in user across all clubs
+		 */
+		get: operations["usersmefeePaymentsGet"];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	"/clubs/{id}/treasury": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get club treasury
+		 * @description Get yearly income and expense totals for a club, with a monthly breakdown
+		 */
+		get: operations["clubsidtreasuryGet"];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	"/clubs/{id}/public-rules": {
 		parameters: {
 			query?: never;
@@ -14386,6 +14534,7 @@ export interface operations {
 				role?: "all" | "USER" | "MANAGER" | "CLUB_OWNER";
 				status?: "ACTIVE" | "ARCHIVED" | "ALL";
 				sortBy?: "userName" | "userCallsign" | "role" | "createdAt";
+				unpaid?: "true" | "false";
 				sortOrder?: "asc" | "desc";
 			};
 			header?: never;
@@ -16957,6 +17106,726 @@ export interface operations {
 						url: string;
 						cdnUrl: string;
 						key: string;
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidfeePlansGet: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						plans: {
+							id: string;
+							clubId: string;
+							name: string;
+							/** @enum {string} */
+							period: "YEAR" | "HALF_YEAR";
+							amount: number;
+							createdAt: string;
+							updatedAt: string;
+						}[];
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidfeePlansPost: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": {
+					name: string;
+					/** @enum {string} */
+					period: "YEAR" | "HALF_YEAR";
+					amount: number;
+				};
+			};
+		};
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						success: boolean;
+						plan: {
+							id: string;
+							clubId: string;
+							name: string;
+							/** @enum {string} */
+							period: "YEAR" | "HALF_YEAR";
+							amount: number;
+							createdAt: string;
+							updatedAt: string;
+						};
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Internal Server Error */
+			500: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidfeePlansplanIdPut: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: string;
+				planId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": {
+					name?: string;
+					/** @enum {string} */
+					period?: "YEAR" | "HALF_YEAR";
+					amount?: number;
+				};
+			};
+		};
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						success: boolean;
+						plan: {
+							id: string;
+							clubId: string;
+							name: string;
+							/** @enum {string} */
+							period: "YEAR" | "HALF_YEAR";
+							amount: number;
+							createdAt: string;
+							updatedAt: string;
+						};
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Internal Server Error */
+			500: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidfeePlansplanIdDelete: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: string;
+				planId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						success: boolean;
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidmembersmemberIdpaymentsPost: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: string;
+				memberId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				"application/json": {
+					feePlanId?: string;
+					/** @enum {string} */
+					period: "YEAR" | "HALF_YEAR";
+					year: number;
+					half?: 1 | 2;
+					amount: number;
+					/** @enum {string} */
+					method: "cash" | "bank";
+					note?: string;
+					/** Format: date-time */
+					paidAt?: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						success: boolean;
+						payment: {
+							id: string;
+							clubId: string;
+							userId: string | null;
+							feePlanId: string | null;
+							periodStart: string;
+							periodEnd: string;
+							amount: number;
+							method: string;
+							paidAt: string;
+							recordedById: string | null;
+							note: string | null;
+							previousEndDate: string | null;
+							createdAt: string;
+						};
+						membership: {
+							id: string;
+							startDate: string | null;
+							endDate: string | null;
+						};
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Internal Server Error */
+			500: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidfeePaymentspaymentIdDelete: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: string;
+				paymentId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						success: boolean;
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidfeePaymentsGet: {
+		parameters: {
+			query?: {
+				page?: unknown;
+				perPage?: unknown;
+				year?: string;
+			};
+			header?: never;
+			path: {
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						payments: {
+							id: string;
+							clubId: string;
+							userId: string | null;
+							feePlanId: string | null;
+							periodStart: string;
+							periodEnd: string;
+							amount: number;
+							method: string;
+							paidAt: string;
+							recordedById: string | null;
+							note: string | null;
+							previousEndDate: string | null;
+							createdAt: string;
+							user: {
+								id: string;
+								name: string;
+								callsign: string | null;
+								image: string | null;
+							} | null;
+							planName: string | null;
+						}[];
+						pagination: {
+							page: number;
+							perPage: number;
+							total: number;
+							totalPages: number;
+						};
+					};
+				};
+			};
+			/** @description Bad Request */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+			/** @description Forbidden */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	usersmefeePaymentsGet: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						payments: {
+							id: string;
+							clubId: string;
+							userId: string | null;
+							feePlanId: string | null;
+							periodStart: string;
+							periodEnd: string;
+							amount: number;
+							method: string;
+							paidAt: string;
+							recordedById: string | null;
+							note: string | null;
+							previousEndDate: string | null;
+							createdAt: string;
+							club: {
+								id: string;
+								name: string;
+								slug: string | null;
+								logo: string | null;
+							};
+							planName: string | null;
+						}[];
+					};
+				};
+			};
+			/** @description Unauthorized */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						error: string;
+					};
+				};
+			};
+		};
+	};
+	clubsidtreasuryGet: {
+		parameters: {
+			query?: {
+				year?: string;
+			};
+			header?: never;
+			path: {
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Success */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": {
+						year: number;
+						years: number[];
+						totals: {
+							fees: number;
+							events: number;
+							expenses: number;
+							balance: number;
+						};
+						months: {
+							month: number;
+							fees: number;
+							events: number;
+							expenses: number;
+						}[];
 					};
 				};
 			};

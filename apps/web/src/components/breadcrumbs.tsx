@@ -57,7 +57,7 @@ export function Breadcrumbs({ clubs: clubsProp = [] }: BreadcrumbsProps) {
 		attendance: t("Attendance"),
 		admin: t("Administration"),
 		posts: t("New post"),
-		spending: t("Spending"),
+		spending: t("Treasury"),
 		"add-club": t("Add club"),
 		audit: t("Audit"),
 		invites: t("Invitations"),
