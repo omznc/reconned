@@ -130,7 +130,8 @@ export function ReviewsOverviewClient({
 						<div className="flex flex-col gap-2">
 							<CardTitle className="text-xl">{t("Ratings & Reviews")}</CardTitle>
 							<p className="text-sm text-muted-foreground mt-1">
-								{totalReviews} {totalReviews === 1 ? t("review") : t("reviews")}
+								{totalReviews}{" "}
+								{t("{count, plural, =1 {review} other {reviews}}", { count: totalReviews })}
 							</p>
 						</div>
 						{user && !isReviewDisabled && (
@@ -161,7 +162,8 @@ export function ReviewsOverviewClient({
 									))}
 								</div>
 								<p className="text-sm text-muted-foreground">
-									{totalReviews} {totalReviews === 1 ? t("review") : t("reviews")}
+									{totalReviews}{" "}
+									{t("{count, plural, =1 {review} other {reviews}}", { count: totalReviews })}
 								</p>
 							</div>
 

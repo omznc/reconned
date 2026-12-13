@@ -325,12 +325,12 @@ export function ClubOverview({
 							{club.instagramUsername && (
 								<Card className="h-full">
 									<CardHeader className="border-b">
-										<div className="flex flex-col gap-4">
+										<div className="flex flex-col gap-2">
 											<div className="flex items-center gap-2">
 												<InstagramIcon className="h-5 w-5 text-primary" />
-												<CardTitle>{t("Instagram photos")}</CardTitle>
+												<CardTitle className="text-xl">{t("Instagram photos")}</CardTitle>
 											</div>
-											<p className="text-sm text-muted-foreground">
+											<p className="text-sm text-muted-foreground mt-1">
 												{t("View our latest posts on Instagram")}
 											</p>
 										</div>
