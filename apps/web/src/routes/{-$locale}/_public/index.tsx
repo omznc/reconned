@@ -82,8 +82,10 @@ async function buildHomeSeo(locale: string): Promise<SeoInput> {
 	const t = await getExtracted({ locale });
 	const baseUrl = env.NEXT_PUBLIC_WEB_URL || "";
 	return {
-		title: t("RECONNED - Airsoft clubs, events, and players"),
-		description: t("The first universal platform for airsoft clubs, events, and players."),
+		title: t("Airsoft clubs and events in Bosnia and Herzegovina - RECONNED"),
+		description: t(
+			"Airsoft clubs, events and players in Bosnia and Herzegovina and the region: find a club near you, see upcoming games and register online.",
+		),
 		keywords: t(
 			"airsoft platform, airsoft community, airsoft events, airsoft clubs, airsoft players, airsoft BiH, airsoft Bosnia, find airsoft events, join airsoft clubs, airsoft community platform",
 		)
