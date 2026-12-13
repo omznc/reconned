@@ -1,6 +1,6 @@
 import { apiError, Router, responseSchema } from "@reconned/router";
 import { randomUUIDv7 } from "bun";
-import { and, count, desc, eq, ilike, lt, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, lt, ne, or } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
 import * as z from "zod";
 import { club, clubMembership, user } from "../../drizzle/schema";
@@ -805,9 +805,13 @@ clubsMembersRouter.get(
 			}
 		}
 
-		// Only managers can filter by expired membership. Other requesters get the full list.
+		// Only managers can filter by unpaid membership. Other requesters get the full list.
+		// A null end date means that the member has no paid period.
 		if (query.unpaid === "true" && isManager) {
-			whereConditions.push(lt(clubMembership.endDate, new Date().toISOString()));
+			const unpaid = or(isNull(clubMembership.endDate), lt(clubMembership.endDate, new Date().toISOString()));
+			if (unpaid) {
+				whereConditions.push(unpaid);
+			}
 		}
 
 		if (role && role !== "all") {

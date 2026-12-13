@@ -13337,6 +13337,18 @@ export interface operations {
 							createdAt: string;
 							updatedAt: string;
 						}[];
+						clubFeePayments: {
+							id: string;
+							clubId: string;
+							clubName: string | null;
+							periodStart: string;
+							periodEnd: string;
+							amount: number;
+							method: string;
+							paidAt: string;
+							note: string | null;
+							createdAt: string;
+						}[];
 					};
 				};
 			};

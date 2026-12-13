@@ -10,6 +10,7 @@ import {
 	apikey,
 	club,
 	clubAuditLog,
+	clubFeePayment,
 	clubInvite,
 	clubMembership,
 	event,
@@ -2005,6 +2006,20 @@ const exportSectionSchema = {
 			updatedAt: z.string(),
 		}),
 	),
+	clubFeePayments: z.array(
+		z.object({
+			id: z.string(),
+			clubId: z.string(),
+			clubName: z.string().nullable(),
+			periodStart: z.string(),
+			periodEnd: z.string(),
+			amount: z.number(),
+			method: z.string(),
+			paidAt: z.string(),
+			note: z.string().nullable(),
+			createdAt: z.string(),
+		}),
+	),
 };
 
 usersRouter.get(
@@ -2048,6 +2063,7 @@ usersRouter.get(
 			auditLogs,
 			apiKeys,
 			oauthConsents,
+			feePayments,
 		] = await Promise.all([
 			db
 				.select({ providerId: account.providerId, createdAt: account.createdAt, password: account.password })
@@ -2213,6 +2229,22 @@ usersRouter.get(
 				})
 				.from(oauthConsent)
 				.where(eq(oauthConsent.userId, userId)),
+			db
+				.select({
+					id: clubFeePayment.id,
+					clubId: clubFeePayment.clubId,
+					clubName: club.name,
+					periodStart: clubFeePayment.periodStart,
+					periodEnd: clubFeePayment.periodEnd,
+					amount: clubFeePayment.amount,
+					method: clubFeePayment.method,
+					paidAt: clubFeePayment.paidAt,
+					note: clubFeePayment.note,
+					createdAt: clubFeePayment.createdAt,
+				})
+				.from(clubFeePayment)
+				.leftJoin(club, eq(club.id, clubFeePayment.clubId))
+				.where(eq(clubFeePayment.userId, userId)),
 		]);
 
 		const signInMethods = [
@@ -2270,6 +2302,7 @@ usersRouter.get(
 			})),
 			apiKeys,
 			oauthConsents,
+			clubFeePayments: feePayments,
 		};
 
 		posthog?.capture({

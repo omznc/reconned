@@ -437,23 +437,27 @@ async function spliceChain(tx: Tx, payment: typeof clubFeePayment.$inferSelect) 
 	}
 }
 
+/** Lock the membership row of a user in a club until the transaction ends. */
+async function lockMembership(tx: Tx, clubId: string, userId: string) {
+	const [membership] = await tx
+		.select()
+		.from(clubMembership)
+		.where(and(eq(clubMembership.clubId, clubId), eq(clubMembership.userId, userId)))
+		.limit(1)
+		.for("update");
+	return membership;
+}
+
 /**
  * Put the membership end date back after a payment is deleted. Skip it if somebody changed the
  * end date after the payment, because then the payment no longer owns that date.
  */
-async function restoreEndDate(tx: Tx, payment: typeof clubFeePayment.$inferSelect) {
-	if (!payment.userId) {
-		return null;
-	}
-
-	const [membership] = await tx
-		.select()
-		.from(clubMembership)
-		.where(and(eq(clubMembership.clubId, payment.clubId), eq(clubMembership.userId, payment.userId)))
-		.limit(1)
-		.for("update");
-
-	if (!membership?.endDate) {
+async function restoreEndDate(
+	tx: Tx,
+	payment: typeof clubFeePayment.$inferSelect,
+	membership: MembershipRow | undefined,
+) {
+	if (!payment.userId || !membership?.endDate) {
 		return null;
 	}
 
@@ -488,19 +492,27 @@ clubsFeesRouter.delete(
 		await requireClubManager(clubId, context.user.id);
 
 		const restoredEndDate = await db.transaction(async (tx) => {
-			const [payment] = await tx
-				.select()
-				.from(clubFeePayment)
-				.where(and(eq(clubFeePayment.id, needed(params.paymentId)), eq(clubFeePayment.clubId, clubId)))
-				.limit(1);
+			const paymentId = needed(params.paymentId);
+			const loadPayment = async () => {
+				const [row] = await tx
+					.select()
+					.from(clubFeePayment)
+					.where(and(eq(clubFeePayment.id, paymentId), eq(clubFeePayment.clubId, clubId)))
+					.limit(1);
+				if (!row) {
+					throw apiError.notFound("Payment not found");
+				}
+				return row;
+			};
 
-			if (!payment) {
-				throw apiError.notFound("Payment not found");
-			}
+			// Lock the membership first. Two deletes for one member then run one after the other.
+			const { userId } = await loadPayment();
+			const membership = userId ? await lockMembership(tx, clubId, userId) : undefined;
+			const payment = await loadPayment();
 
 			await spliceChain(tx, payment);
 			await tx.delete(clubFeePayment).where(eq(clubFeePayment.id, payment.id));
-			return { payment, endDate: await restoreEndDate(tx, payment) };
+			return { payment, endDate: await restoreEndDate(tx, payment, membership) };
 		});
 
 		await logClubAudit({

@@ -35,18 +35,6 @@ interface MembershipPaymentFormProps {
 	onOpenChange: (open: boolean) => void;
 }
 
-const paymentSchema = z.object({
-	planId: z.string(),
-	period: z.enum(["YEAR", "HALF_YEAR"]),
-	year: z.string(),
-	half: z.enum(["1", "2"]),
-	amount: z.number().min(0).max(100000),
-	method: z.enum(["cash", "bank"]),
-	note: z.string().max(500).optional(),
-});
-
-type PaymentFormValues = z.infer<typeof paymentSchema>;
-
 export function MembershipPaymentForm({ clubId, membership, open, onOpenChange }: MembershipPaymentFormProps) {
 	const t = useExtracted();
 	const locale = useLocale();
@@ -54,6 +42,24 @@ export function MembershipPaymentForm({ clubId, membership, open, onOpenChange }
 	const [plans, setPlans] = useState<FeePlan[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
 	const currentYear = new Date().getFullYear();
+
+	const paymentSchema = z.object({
+		planId: z.string(),
+		period: z.enum(["YEAR", "HALF_YEAR"]),
+		year: z.string(),
+		half: z.enum(["1", "2"]),
+		amount: z
+			.number()
+			.min(0, { message: t("Amount must be at least 0") })
+			.max(100000, { message: t("Amount must be at most 100000") }),
+		method: z.enum(["cash", "bank"]),
+		note: z
+			.string()
+			.max(500, { message: t("Note must be at most 500 characters") })
+			.optional(),
+	});
+
+	type PaymentFormValues = z.infer<typeof paymentSchema>;
 
 	const form = useForm<PaymentFormValues>({
 		resolver: zodResolver(paymentSchema),
@@ -73,8 +79,12 @@ export function MembershipPaymentForm({ clubId, membership, open, onOpenChange }
 		if (!open) {
 			return;
 		}
-		apiClient.GET("/api/clubs/{id}/fee-plans", { params: { path: { id: clubId } } }).then(({ data }) => {
-			setPlans(data?.plans ?? []);
+		apiClient.GET("/api/clubs/{id}/fee-plans", { params: { path: { id: clubId } } }).then(({ data, error }) => {
+			if (error || !data) {
+				toast.error(t("Could not load fee plans"));
+				return;
+			}
+			setPlans(data.plans);
 		});
 	}, [open, clubId]);
 

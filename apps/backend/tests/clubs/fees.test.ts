@@ -185,6 +185,25 @@ describe("membership fees", () => {
 			}
 		});
 
+		test("two deletes at the same time leave no end date and no payments", async () => {
+			for (let round = 0; round < 10; round++) {
+				const { owner, club, memberId } = await setup(null);
+				const first = await pay(owner, club.id, memberId, { year: 2031 });
+				const second = await pay(owner, club.id, memberId, { year: 2032 });
+
+				const results = await Promise.all(
+					[first, second].map((row) =>
+						api(owner.cookie).delete(`/api/clubs/${club.id}/fee-payments/${row.body.payment.id}`),
+					),
+				);
+
+				expect(results.map((result) => result.status)).toEqual([200, 200]);
+				expect(await dbEndDate(memberId)).toBeNull();
+				const left = await testDb.unsafe(`SELECT id FROM "ClubFeePayment" WHERE "clubId" = '${club.id}'`);
+				expect(left).toHaveLength(0);
+			}
+		});
+
 		test("a plain member gets 403", async () => {
 			const { owner, member, club, memberId } = await setup();
 			const response = await pay(owner, club.id, memberId);
@@ -331,15 +350,16 @@ describe("membership fees", () => {
 	});
 
 	describe("GET /clubs/:id/members?unpaid=true", () => {
-		test("a manager sees only expired memberships", async () => {
-			const { owner, club } = await setup("2020-01-01T00:00:00.000Z");
+		test("a manager sees expired memberships and members with no end date", async () => {
+			const { owner, member, club } = await setup("2020-01-01T00:00:00.000Z");
 			const current = await createUser();
 			await addMember(club.id, current, "2099-01-01T00:00:00.000Z");
 
 			const response = await api(owner.cookie).get(`/api/clubs/${club.id}/members?unpaid=true`);
 			expect(response.status).toBe(200);
-			expect(response.body.members).toHaveLength(1);
-			expect(response.body.members[0].endDate).not.toBeNull();
+			const ids = response.body.members.map((row: { userId: string }) => row.userId);
+			// The owner has no end date, so the owner is in the list.
+			expect(ids.sort()).toEqual([owner.id, member.id].sort());
 		});
 
 		test("a plain member gets the full list", async () => {

@@ -26,14 +26,6 @@ import type { ApiResponse } from "@/lib/api/api-type-helpers";
 
 type FeePlan = ApiResponse<"/api/clubs/{id}/fee-plans", "get">["plans"][number];
 
-const planSchema = z.object({
-	name: z.string().min(1).max(60),
-	period: z.enum(["YEAR", "HALF_YEAR"]),
-	amount: z.number().gt(0).max(100000),
-});
-
-type PlanFormValues = z.infer<typeof planSchema>;
-
 interface FeePlanDialogProps {
 	clubId: string;
 	// A null plan means a new plan.
@@ -44,6 +36,21 @@ interface FeePlanDialogProps {
 function FeePlanDialog({ clubId, plan, onClose }: FeePlanDialogProps) {
 	const t = useExtracted();
 	const router = useRouter();
+
+	const planSchema = z.object({
+		name: z
+			.string()
+			.min(1, { message: t("Name is required") })
+			.max(60, { message: t("Name must be at most 60 characters") }),
+		period: z.enum(["YEAR", "HALF_YEAR"]),
+		amount: z
+			.number()
+			.gt(0, { message: t("Amount must be more than 0") })
+			.max(100000, { message: t("Amount must be at most 100000") }),
+	});
+
+	type PlanFormValues = z.infer<typeof planSchema>;
+
 	const form = useForm<PlanFormValues>({
 		resolver: zodResolver(planSchema),
 		defaultValues: { name: plan?.name ?? "", period: plan?.period ?? "YEAR", amount: plan?.amount ?? 0 },

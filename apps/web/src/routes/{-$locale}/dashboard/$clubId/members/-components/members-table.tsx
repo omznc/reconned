@@ -127,7 +127,7 @@ export function MembersTable(props: MembersTableProps) {
 
 		if (!membership.startDate && !membership.endDate) {
 			return {
-				label: t("Unlimited"),
+				label: t("No end date"),
 				variant: "default",
 			} as const;
 		}
@@ -245,7 +245,7 @@ export function MembersTable(props: MembersTableProps) {
 						cellConfig: {
 							variant: "custom",
 							component: (_, row) => (
-								<span>{row.endDate ? formatDate(row.endDate, locale) : t("Unlimited")}</span>
+								<span>{row.endDate ? formatDate(row.endDate, locale) : t("No end date")}</span>
 							),
 						},
 					},
