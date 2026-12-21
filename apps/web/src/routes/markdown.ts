@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import TurndownService from "turndown";
+import { matchAcceptLanguage } from "@/i18n/accept-language";
 import { X_DEFAULT_LOCALE } from "@/i18n/routing";
 import { resolveMarkdownSource } from "@/lib/server/markdown-source";
 
@@ -84,8 +85,8 @@ async function GET({ request }: { request: Request }) {
 		headers: {
 			accept: "text/html",
 			host: request.headers.get("host") ?? requestUrl.host,
-			// An agent with no language header gets English, not the Bosnian default.
-			"accept-language": request.headers.get("accept-language") || X_DEFAULT_LOCALE,
+			// An agent with no language header, or `*` (the default of Node), gets English, not the Bosnian default.
+			"accept-language": matchAcceptLanguage(request.headers.get("accept-language")) ?? X_DEFAULT_LOCALE,
 		},
 		cache: "no-store",
 	});
