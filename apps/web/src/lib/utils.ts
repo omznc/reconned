@@ -1,6 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { routing } from "@/i18n/routing";
+import { routing, X_DEFAULT_LOCALE } from "@/i18n/routing";
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
@@ -11,36 +11,6 @@ const VALID_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const isValidEmail = (email: string) => {
 	return VALID_EMAIL_REGEX.test(email);
 };
-
-export function generateHreflangAlternates(pathname: string, _currentLocale: string) {
-	const alternates: Record<string, string> = {};
-
-	// Add all supported locales
-	routing.locales.forEach((locale) => {
-		const localePath = locale === routing.defaultLocale ? pathname : `/${locale}${pathname}`;
-		alternates[`${locale}`] = localePath;
-	});
-
-	// Add x-default (fallback to default locale)
-	alternates["x-default"] = pathname;
-
-	return alternates;
-}
-
-export function generateHreflangLanguages(baseUrl: string, pathname: string, _currentLocale: string) {
-	const languages: Record<string, string> = {};
-
-	// Add all supported locales
-	routing.locales.forEach((locale) => {
-		const localePath = locale === routing.defaultLocale ? pathname : `/${locale}${pathname}`;
-		languages[locale] = `${baseUrl}${localePath}`;
-	});
-
-	// Add x-default (fallback to default locale)
-	languages["x-default"] = `${baseUrl}${pathname}`;
-
-	return languages;
-}
 
 /**
  * Generates hreflang languages object for pages
@@ -61,8 +31,7 @@ export function generatePageLanguages(baseUrl: string, pathname: string, _curren
 		languages[locale] = `${baseUrl}${cleanPath}`;
 	});
 
-	// Add x-default (fallback to default locale)
-	languages["x-default"] = `${baseUrl}${pathname === "/" ? "" : pathname}`;
+	languages["x-default"] = constructCanonicalUrl(baseUrl, pathname, X_DEFAULT_LOCALE);
 
 	return languages;
 }
@@ -84,15 +53,15 @@ export function constructCanonicalUrl(baseUrl: string, pathname: string, locale:
  * Generates hreflang alternates for entities that can have custom slugs.
  * @param baseUrl - The base URL
  * @param pathPrefix - The path prefix (e.g., "/clubs")
- * @param entityId - The entity ID (used for alternate language URLs)
- * @param currentLocale - Current locale
- * @param currentSlug - Current entity slug (optional, used for current locale URL)
+ * @param entityId - The entity ID (used when there is no slug)
+ * @param _currentLocale - Current locale (not used)
+ * @param currentSlug - Entity slug (optional, used in every locale)
  */
 export function generateHreflangAlternatesForSluggableEntity(
 	baseUrl: string,
 	pathPrefix: string,
 	entityId: string,
-	currentLocale: string,
+	_currentLocale: string,
 	currentSlug?: string,
 ) {
 	const alternates: Record<string, string> = {};
@@ -100,16 +69,11 @@ export function generateHreflangAlternatesForSluggableEntity(
 
 	// Add all supported locales
 	routing.locales.forEach((locale) => {
-		// If it's the current locale, we use the slug (if available).
-		// For other locales, we fallback to ID to ensure the link works
-		const idToUse = locale === currentLocale ? slugOrId : entityId;
-		alternates[locale] = constructCanonicalUrl(baseUrl, `${pathPrefix}/${idToUse}`, locale);
+		// All locales share the slug, and each alternate must equal the canonical URL of its page.
+		alternates[locale] = constructCanonicalUrl(baseUrl, `${pathPrefix}/${slugOrId}`, locale);
 	});
 
-	// Add x-default (fallback to default locale)
-	// If default locale is current locale, use slug. Otherwise use ID.
-	const defaultLocaleId = routing.defaultLocale === currentLocale ? slugOrId : entityId;
-	alternates["x-default"] = constructCanonicalUrl(baseUrl, `${pathPrefix}/${defaultLocaleId}`, routing.defaultLocale);
+	alternates["x-default"] = constructCanonicalUrl(baseUrl, `${pathPrefix}/${slugOrId}`, X_DEFAULT_LOCALE);
 
 	return alternates;
 }
