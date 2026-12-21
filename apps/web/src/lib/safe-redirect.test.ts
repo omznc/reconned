@@ -42,6 +42,6 @@ test("home hreflang matches the canonical form", () => {
 		bs: "https://x.test",
 		en: "https://x.test/en",
 		sr: "https://x.test/sr",
-		"x-default": "https://x.test",
+		"x-default": "https://x.test/en",
 	});
 });

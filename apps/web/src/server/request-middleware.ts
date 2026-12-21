@@ -1,8 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { matchAcceptLanguage } from "@/i18n/accept-language";
-import { getLocaleFromCountry } from "@/i18n/country-locale";
 import { isLocale, type Locale } from "@/i18n/messages";
-import { routing } from "@/i18n/routing";
+import { routing, X_DEFAULT_LOCALE } from "@/i18n/routing";
 
 const LOCALE_COOKIE = "NEXT_LOCALE";
 const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -162,17 +161,6 @@ function dashboardGate(request: Request, url: URL): Response | undefined {
 
 type Negotiation = { response?: Response; locale: Locale; setCookie?: string };
 
-/** Geo hint for first-time visitors only. 307, not 308: geo redirects must stay temporary for crawlers. */
-function geoNegotiation(request: Request, url: URL): Negotiation | undefined {
-	const geoLocale = getLocaleFromCountry(request.headers.get("CF-IPCountry"));
-	if (geoLocale === routing.defaultLocale) {
-		return undefined;
-	}
-	const target = new URL(url);
-	target.pathname = `/${geoLocale}${url.pathname === "/" ? "" : url.pathname}`;
-	return { locale: geoLocale, response: redirectTo(target, 307), setCookie: localeCookieHeader(geoLocale) };
-}
-
 function localeRedirect(url: URL, prefixLocale: Locale | null | undefined, locale: Locale): Response | undefined {
 	if (prefixLocale === routing.defaultLocale) {
 		const target = new URL(url);
@@ -188,19 +176,22 @@ function localeRedirect(url: URL, prefixLocale: Locale | null | undefined, local
 	return undefined;
 }
 
+/** A language that we do not have gets English. No header (Googlebot) or `*` states no preference, so it gets no redirect. */
+function readAcceptLocale(request: Request): Locale | null {
+	const header = request.headers.get("accept-language")?.trim();
+	if (!header || header === "*") {
+		return null;
+	}
+	return matchAcceptLanguage(header) ?? X_DEFAULT_LOCALE;
+}
+
 function negotiateLocale(request: Request, url: URL): Negotiation {
 	const prefixLocale = getPrefixLocale(url.pathname);
 	const cookieValue = readCookie(request, LOCALE_COOKIE);
 	const cookieLocale = isLocale(cookieValue) ? cookieValue : undefined;
-	const acceptLocale = matchAcceptLanguage(request.headers.get("accept-language"));
+	const acceptLocale = readAcceptLocale(request);
 
-	if (!(prefixLocale || cookieLocale || acceptLocale)) {
-		const geo = geoNegotiation(request, url);
-		if (geo) {
-			return geo;
-		}
-	}
-
+	// No redirect by country: Googlebot sends no `Accept-Language` and crawls mostly from the US, so it was sent off the bs pages.
 	const locale = prefixLocale ?? cookieLocale ?? acceptLocale ?? routing.defaultLocale;
 	const setCookie = needsCookieSync(cookieValue, locale, acceptLocale) ? localeCookieHeader(locale) : undefined;
 	return { locale, response: localeRedirect(url, prefixLocale, locale), setCookie };
@@ -223,7 +214,7 @@ function alternateLinksHeader(url: URL): string {
 		return `${base}${prefix}${path}${url.search}`;
 	};
 	const links = routing.locales.map((locale) => `<${hrefFor(locale)}>; rel="alternate"; hreflang="${locale}"`);
-	links.push(`<${hrefFor(routing.defaultLocale)}>; rel="alternate"; hreflang="x-default"`);
+	links.push(`<${hrefFor(X_DEFAULT_LOCALE)}>; rel="alternate"; hreflang="x-default"`);
 	return links.join(", ");
 }
 
