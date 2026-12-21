@@ -176,13 +176,22 @@ function localeRedirect(url: URL, prefixLocale: Locale | null | undefined, local
 	return undefined;
 }
 
+/** A language that we do not have gets English. No header (Googlebot) or `*` states no preference, so it gets no redirect. */
+function readAcceptLocale(request: Request): Locale | null {
+	const header = request.headers.get("accept-language")?.trim();
+	if (!header || header === "*") {
+		return null;
+	}
+	return matchAcceptLanguage(header) ?? X_DEFAULT_LOCALE;
+}
+
 function negotiateLocale(request: Request, url: URL): Negotiation {
 	const prefixLocale = getPrefixLocale(url.pathname);
 	const cookieValue = readCookie(request, LOCALE_COOKIE);
 	const cookieLocale = isLocale(cookieValue) ? cookieValue : undefined;
-	const acceptLocale = matchAcceptLanguage(request.headers.get("accept-language"));
+	const acceptLocale = readAcceptLocale(request);
 
-	// No redirect by country: Googlebot sends no `Accept-Language` and crawls from the US, so it never saw the bs pages.
+	// No redirect by country: Googlebot sends no `Accept-Language` and crawls mostly from the US, so it was sent off the bs pages.
 	const locale = prefixLocale ?? cookieLocale ?? acceptLocale ?? routing.defaultLocale;
 	const setCookie = needsCookieSync(cookieValue, locale, acceptLocale) ? localeCookieHeader(locale) : undefined;
 	return { locale, response: localeRedirect(url, prefixLocale, locale), setCookie };
